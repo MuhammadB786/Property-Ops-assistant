@@ -1,0 +1,12 @@
+[project]
+name = "property-ops-assistant"
+version = "0.1.0"
+description = "Property management operations assistant: cited answers from company documents, via an MCP server."
+requires-python = ">=3.11"
+dependencies = [
+    "supabase>=2.20",
+    "python-dotenv>=1.0",
+]
+
+[tool.uv]
+package = false
