@@ -26,15 +26,18 @@ uv installs Python for you if needed. Check with `git --version`, `node --versio
 
 ## 3. Put the schema and seed data in the project
 
-From the repo folder:
+From inside the repo folder (the one with `README.md`). If PowerShell says
+"running scripts is disabled", run this once first:
+`Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
 
 ```powershell
 npx supabase login
 npx supabase link --project-ref <project-ref>
-npx supabase db push --include-seed
+npx supabase db push --remote --include-seed
 ```
 
-`db push` runs the two migrations in `supabase/migrations/` in order, then
+`--remote` matters: Supabase CLI 3 targets a local Docker copy unless told
+otherwise. `db push` runs the two migrations in `supabase/migrations/` in order, then
 `supabase/seed.sql` (three fictional properties and seven placeholder
 documents). It asks for the database password from step 2.
 
