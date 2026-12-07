@@ -1,6 +1,6 @@
 """verify_answer's checks (mcp_server/verify.py). No database needed."""
 
-from mcp_server.library import words_not_in
+from mcp_server.library import property_in_question, words_not_in
 from mcp_server.verify import Source, normalize, numbers_in, verify
 
 LATE = Source(
@@ -109,3 +109,11 @@ def test_numbers_from_the_question_are_allowed():
     pct = Source("S26", "S26", "one late fee of 8% of the overdue rent is charged on the 6th day")
     assert not verify(draft, None, {"S26": pct}).ok
     assert verify(draft, None, {"S26": pct}, question="Rent of $1,500 is overdue. What's the fee?").ok
+
+
+def test_property_named_in_question():
+    props = [{"id": 1, "name": "Maple Court Apartments"}, {"id": 2, "name": "Riverside Townhomes"}]
+    assert property_in_question("A Maple Court tenant wants a 30 pound dog", props)["id"] == 1
+    assert property_in_question("guest parking at riverside townhomes?", props)["id"] == 2
+    assert property_in_question("What is the late fee?", props) is None
+    assert property_in_question("Maple Court vs Riverside rules?", props) is None

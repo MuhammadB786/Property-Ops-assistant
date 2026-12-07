@@ -129,6 +129,7 @@ tick the boxes. That's the phase 5 "done" check.
 | Tool | What Claude gets |
 |---|---|
 | `search_policies(question, property?)` | Up to 6 sections from `match_chunks` (phase 3), each with `source_id` (S + the chunk's database id), document, section path, pages, version, effective date, which property it applies to, and the exact text. Or `no_strong_match` with the rule "say our documents don't cover it". |
+| | If Claude doesn't pass `property` but the question names one ("A Maple Court tenant..."), the server detects it and filters anyway, and adds a `property_rule` note: the property document wins over the company-wide one. Added after the first Claude Desktop run, where Claude answered the Maple Court dog question with the company's 60-pound limit instead of Maple Court's 35. |
 | `get_document(source_id or title)` | A whole document, section by section, each with its own source id. With no argument, the list of documents this login can read. Warns when the document is a retired version. |
 | `verify_answer(draft, cited_ids, question)` | `ok`, plus problems to fix: a cited id that never came back from the other two tools, a retired version, a number that isn't in the cited text (and where it actually is). |
 
