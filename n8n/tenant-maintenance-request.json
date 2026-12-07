@@ -1,0 +1,191 @@
+{
+  "id": "PropOpsTenantIntake",
+  "name": "Tenant maintenance request",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago",
+    "saveManualExecutions": true
+  },
+  "nodes": [
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000001",
+      "name": "Tenant request form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6c1e9a52-3a51-4b0e-9a57-5d0f2f6a1001",
+      "parameters": {
+        "formTitle": "Northstar maintenance request",
+        "formDescription": "Tell us what needs fixing. If you smell gas, leave the building now and call 911 from outside.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Property",
+              "fieldName": "property",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Maple Court Apartments"
+                  },
+                  {
+                    "option": "Riverside Townhomes"
+                  },
+                  {
+                    "option": "Cedar Ridge Duplexes"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Unit number",
+              "fieldName": "unit",
+              "placeholder": "e.g. 204",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Your name",
+              "fieldName": "name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldName": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldName": "phone",
+              "placeholder": "so we can call you back"
+            },
+            {
+              "fieldLabel": "What's wrong?",
+              "fieldName": "description",
+              "fieldType": "textarea",
+              "requiredField": true,
+              "placeholder": "Where is the problem, and since when?"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "maintenance-request",
+          "buttonLabel": "Send request",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000002",
+      "name": "Create work order",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8000/api/intake",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ property: $json.property, unit: $json.unit, name: $json.name, email: $json.email, phone: $json.phone, description: $json.description, source: 'web_form' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PropOpsIntakeKey1",
+          "name": "Property ops intake key"
+        }
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000003",
+      "name": "Email the approver",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $json.email.from }}",
+        "toEmail": "={{ $json.email.to }}",
+        "subject": "={{ $json.email.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.email.text }}",
+        "html": "={{ $json.email.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "PropOpsSmtpEmail01",
+          "name": "Property ops email (SMTP)"
+        }
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000004",
+      "name": "Tell the tenant",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Request received",
+        "completionMessage": "={{ $('Create work order').item.json.tenant_message }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Tenant request form": {
+      "main": [
+        [
+          {
+            "node": "Create work order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create work order": {
+      "main": [
+        [
+          {
+            "node": "Email the approver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the approver": {
+      "main": [
+        [
+          {
+            "node": "Tell the tenant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {}
+}

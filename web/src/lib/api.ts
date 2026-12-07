@@ -96,3 +96,48 @@ export async function openDocument(id: string) {
   const { url } = await api<{ url: string }>(`/api/documents/${id}/file`);
   window.open(url, "_blank", "noopener");
 }
+
+export type WorkOrderStatus = "new" | "pending_review" | "approved" | "assigned" | "completed" | "rejected";
+
+export type WorkOrderEvent = {
+  from_status: WorkOrderStatus | null;
+  to_status: WorkOrderStatus;
+  actor_label: string;
+  note: string | null;
+  created_at: string;
+};
+
+export type WorkOrder = {
+  id: string;
+  number: number;
+  label: string;
+  status: WorkOrderStatus;
+  urgency: "emergency" | "urgent" | "routine";
+  category: string | null;
+  description: string;
+  source: "web_form" | "email" | "phone" | "claude" | "staff";
+  matched_rule: string | null;
+  rule_section: string | null;
+  rule_source_id: string | null;
+  respond_by: string;
+  on_site_by: string;
+  decision_note: string | null;
+  decided_at: string | null;
+  created_at: string;
+  property_id: string;
+  property_name: string | null;
+  unit_number: string | null;
+  tenant_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  overdue_reason: string | null;
+  events: WorkOrderEvent[];
+};
+
+export type WorkOrderQueue = {
+  available: boolean;
+  status: string;
+  can_decide: boolean;
+  counts: Record<WorkOrderStatus, number>;
+  work_orders: WorkOrder[];
+};

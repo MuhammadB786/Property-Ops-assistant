@@ -1,0 +1,31 @@
+# Fictional units, tenants and sample work orders for Northstar (phase 8).
+# Loaded by: uv run scripts/seed_work_orders.py   (safe to run again)
+# Property names match supabase/seed.sql. Emails use example.com and phone
+# numbers use 555-01xx, which are reserved for fiction.
+
+units:
+  Maple Court Apartments:
+    - {unit: "101", bedrooms: 1, tenant: {name: "Jordan Lee",      email: "jordan.lee@example.com",      phone: "612-555-0101", lease_start: 2026-02-01, lease_end: 2027-01-31}}
+    - {unit: "102", bedrooms: 2, tenant: {name: "Priya Shah",      email: "priya.shah@example.com",      phone: "612-555-0102", lease_start: 2025-09-01, lease_end: 2027-08-31}}
+    - {unit: "204", bedrooms: 2, tenant: {name: "Marcus Johnson",  email: "marcus.johnson@example.com",  phone: "612-555-0104", lease_start: 2026-06-01, lease_end: 2027-05-31}}
+    - {unit: "305", bedrooms: 1, tenant: {name: "Elena Rodriguez", email: "elena.rodriguez@example.com", phone: "612-555-0105", lease_start: 2026-01-01, lease_end: 2026-12-31}}
+    - {unit: "306", bedrooms: 3}
+  Riverside Townhomes:
+    - {unit: "A1", bedrooms: 3, tenant: {name: "Sam Okafor",   email: "sam.okafor@example.com",   phone: "651-555-0111", lease_start: 2026-03-01, lease_end: 2027-02-28}}
+    - {unit: "A2", bedrooms: 2, tenant: {name: "Grace Nguyen", email: "grace.nguyen@example.com", phone: "651-555-0112", lease_start: 2025-11-01, lease_end: 2027-10-31}}
+    - {unit: "B4", bedrooms: 3, tenant: {name: "Tom Becker",   email: "tom.becker@example.com",   phone: "651-555-0114", lease_start: 2026-07-01, lease_end: 2027-06-30}}
+  Cedar Ridge Duplexes:
+    - {unit: "9100-A", bedrooms: 3, tenant: {name: "Aisha Mohamed", email: "aisha.mohamed@example.com", phone: "952-555-0121", lease_start: 2026-05-01, lease_end: 2027-04-30}}
+    - {unit: "9100-B", bedrooms: 3, tenant: {name: "Chris Larson",  email: "chris.larson@example.com",  phone: "952-555-0122", lease_start: 2025-08-01, lease_end: 2027-07-31}}
+
+# Sample work orders, so the queue and the morning digest have something to
+# show. hours_ago sets when each was reported (two are overdue on purpose).
+work_orders:
+  - {property: "Maple Court Apartments", unit: "204", source: phone, hours_ago: 100,
+     description: "Kitchen faucet is dripping constantly.", status: pending_review}
+  - {property: "Maple Court Apartments", unit: "102", source: web_form, hours_ago: 3,
+     description: "Smoke detector in the hallway keeps chirping every minute.", status: pending_review}
+  - {property: "Riverside Townhomes", unit: "B4", source: email, hours_ago: 30,
+     description: "No hot water since this morning.", status: approved}
+  - {property: "Cedar Ridge Duplexes", unit: "9100-A", source: phone, hours_ago: 72,
+     description: "The bedroom blinds are broken and won't stay up.", status: completed}

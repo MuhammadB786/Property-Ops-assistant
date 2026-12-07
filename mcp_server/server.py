@@ -1,12 +1,15 @@
 """Property ops MCP server: Claude Desktop's way into the document library.
 
 Claude Desktop starts this file as a child process and talks to it over
-stdin/stdout using the Model Context Protocol (MCP). It offers three tools:
+stdin/stdout using the Model Context Protocol (MCP). It offers these tools:
 
     search_policies   hybrid search (phase 3), each result with its source id,
                       document, section, page and text
     get_document      a whole document, section by section, with source ids
     verify_answer     checks a draft answer's citations and numbers
+    lookup_unit       a unit's tenant, lease dates and work orders (phase 8)
+    list_work_orders  work orders by property and status (phase 8)
+    create_work_order drafts a work order, always pending review (phase 8)
 
 Run it by hand to check it starts (it then waits silently for Claude; stop
 it with Ctrl+C):
@@ -38,6 +41,7 @@ from pydantic import Field  # noqa: E402
 
 from mcp_server.library import Library  # noqa: E402
 from mcp_server.staff_login import SetupError, StaffLogin  # noqa: E402
+from mcp_server.work_orders import WorkOrderTools  # noqa: E402
 
 logging.basicConfig(stream=sys.stderr, level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -45,10 +49,13 @@ log = logging.getLogger("property-ops")
 
 INSTRUCTIONS = (Path(__file__).parent / "project_instructions.md").read_text(encoding="utf-8")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+# Adds a row, never changes or deletes one; the row waits for a person.
+DRAFTS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)
 
-mcp = MCPServer("property-ops", title="Property ops assistant", version="0.5.0", instructions=INSTRUCTIONS)
+mcp = MCPServer("property-ops", title="Property ops assistant", version="0.8.0", instructions=INSTRUCTIONS)
 
 _library: Library | None = None
+_work_orders: WorkOrderTools | None = None
 _library_error: str | None = None
 _ready = threading.Event()
 
@@ -56,10 +63,11 @@ _ready = threading.Event()
 def _start() -> None:
     """Log in and load gte-small in the background, so Claude Desktop sees
     the server start at once. The first tool call waits for this."""
-    global _library, _library_error
+    global _library, _library_error, _work_orders
     try:
         library = Library(StaffLogin())
         library.login.client()
+        _work_orders = WorkOrderTools(library.login)
         library.embedder.embed(["warm up"])  # loads the model (a few seconds)
         _library = library
         log.info("Ready")
@@ -142,6 +150,53 @@ def verify_answer(
     the user's question, when you pass it). Returns
     ok, plus problems to fix. Fix them and verify again before answering."""
     return safely(lambda: library().verify_answer(draft, cited_ids, question))
+
+
+def work_orders() -> WorkOrderTools:
+    library()  # waits for start-up and raises its error, if any
+    assert _work_orders is not None
+    return _work_orders
+
+
+@mcp.tool(annotations=READ_ONLY)
+def lookup_unit(
+    property: Annotated[str, Field(description="Property name, e.g. 'Maple Court'.")],
+    unit: Annotated[str, Field(description="Unit number, e.g. '204' or 'A2'.")],
+) -> dict:
+    """Look up a unit: its current tenant (name, email, phone, lease start and
+    end dates) and its open and recent work orders. Only properties the
+    logged-in staff member works on are visible."""
+    return safely(lambda: work_orders().lookup_unit(property, unit))
+
+
+@mcp.tool(annotations=READ_ONLY)
+def list_work_orders(
+    property: Annotated[str | None, Field(description="Property name, or leave empty for all.")] = None,
+    status: Annotated[
+        str | None,
+        Field(description="open (default), overdue, all, or one status: new, pending_review, approved, "
+                          "assigned, completed, rejected."),
+    ] = "open",
+    limit: Annotated[int, Field(ge=1, le=50)] = 20,
+) -> dict:
+    """List work orders, most urgent first, with urgency, the urgency rule it
+    matched (and its source id), response targets and whether it's overdue."""
+    return safely(lambda: work_orders().list_work_orders(property, status, limit))
+
+
+@mcp.tool(annotations=DRAFTS)
+def create_work_order(
+    property: Annotated[str, Field(description="Property name, e.g. 'Riverside Townhomes'.")],
+    description: Annotated[str, Field(description="What is wrong, in the tenant's or user's words.")],
+    unit: Annotated[str | None, Field(description="Unit number, if it's about one unit.")] = None,
+) -> dict:
+    """Draft a new work order. It is ALWAYS saved as pending review: a manager
+    approves or rejects it before any work happens, so never tell the user
+    it has been approved or scheduled. The urgency (emergency, urgent,
+    routine) comes from the Maintenance and emergency procedure's rules,
+    and the result names the rule. Confirm the property, unit and
+    description with the user before calling this."""
+    return safely(lambda: work_orders().create_work_order(property, unit, description))
 
 
 def main() -> None:

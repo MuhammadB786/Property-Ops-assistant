@@ -10,4 +10,6 @@ Backend code.
   library, upload (runs the ingest pipeline), search, approval queue. Run it
   with `uv run uvicorn backend.api.app:app --port 8000`. Design and run
   steps: `web/README.md`.
-- Intake endpoints for n8n come in phase 8.
+- `intake/` (phase 8): urgency rules from the emergency procedure, tenant
+  request intake, approval and digest emails, signed approval links. Used by
+  `api/work_orders.py` and the MCP server. Design: `docs/work-orders.md`.
