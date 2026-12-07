@@ -73,6 +73,60 @@ PASS  admin@example.com              (admin)
 PASS  (not logged in)                sees 0 documents
 ```
 
+## 6. Phase 2: load the documents
+
+From the repo folder. The first command applies the phase 2 migration (skip it
+if the Supabase GitHub integration already applied it when the pull request
+was merged; running it again is harmless).
+
+```powershell
+npx supabase db push --remote
+uv sync
+uv run scripts/ingest_seed.py
+uv run scripts/check_rls.py
+```
+
+- `uv sync` installs the new packages, including PyTorch for the embedding
+  model (about 1 GB on Windows, once).
+- `ingest_seed.py` loads the 17 fictional Northstar files from
+  `seed/documents/`. The first file also downloads the gte-small model (about
+  70 MB, cached afterwards). Expect "Done: 17 of 17 files OK." Running it
+  again just says each file was already uploaded.
+- `check_rls.py` should print five `PASS` lines again. It now also checks
+  that each login can download the original files of the documents it may
+  read, and no others.
+
+In the Supabase dashboard you should now see 17 files under Storage >
+documents, and rows in the `documents` and `chunks` tables.
+
+### Adding your own files
+
+See how a file will be cut up, without saving anything (no `.env` needed):
+
+```powershell
+uv run scripts/ingest.py "C:\path\to\file.pdf" --type policy --audience staff --dry-run
+```
+
+Then add it for real. Leave out `--property` for company-wide documents:
+
+```powershell
+uv run scripts/ingest.py "C:\path\to\file.pdf" --type policy --audience tenant --title "Maple Court pool rules" --property "Maple Court Apartments" --effective-date 2026-03-01
+```
+
+A file with the same title (and property) as an existing document becomes its
+next version. Accepted: text PDFs, `.docx`, `.md`, `.txt`. See
+[ingestion.md](ingestion.md) for how files are split.
+
+### Tests
+
+```powershell
+uv run pytest
+```
+
+The extraction and chunking tests run offline. The database tests in
+`tests/test_ingest_db.py` are skipped unless `RUN_DB_TESTS=1` is set; point
+them at a local Supabase (they write and delete test documents).
+
 ## Optional: fully local Supabase (needs Docker Desktop running)
 
 ```powershell

@@ -15,7 +15,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | Phase | What | State |
 |---|---|---|
 | 1 | Foundation: schema, logins and roles, row-level security, local setup | Done |
-| 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | Not started |
+| 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | In review |
 | 3 | Hybrid search (`match_chunks`) | Not started |
 | 4 | Accuracy test set and CI | Not started |
 | 5 | MCP server and cited answers in Claude Desktop | Not started |
@@ -29,15 +29,26 @@ All data in this repo is fictional ("Northstar Property Management").
 ```
 supabase/       migrations, seed data, row-level security tests
 scripts/        demo-user setup and the RLS check against a real project
-backend/        FastAPI (phases 2, 3, 8)
+backend/        ingestion pipeline (phase 2); FastAPI endpoints (phases 3, 6, 8)
 mcp_server/     MCP server for Claude Desktop (phase 5)
 web/            web app (phase 6)
 n8n/            exported workflows (phase 8)
-seed/           fictional Northstar documents (phase 2)
+seed/           fictional Northstar documents: source text and generated PDF/Word files
 evals/          accuracy test set (phase 4)
 deploy/         Docker Compose and Caddy (phase 7)
 docs/           setup guides and design notes
+tests/          extraction, chunking and ingestion tests (uv run pytest)
 ```
+
+## Documents (phase 2)
+
+Staff add PDFs, Word files, Markdown or text. Each file is split into chunks
+by section (not by character count), each chunk keeps its heading path and
+page numbers, and a new file with the same title becomes the next version and
+retires the old one. Scanned PDFs are flagged "needs OCR". Embeddings come
+from gte-small running on your own computer, so ingestion is free.
+
+How and why: [docs/ingestion.md](docs/ingestion.md).
 
 ## Who can see what (phase 1)
 
