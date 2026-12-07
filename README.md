@@ -20,7 +20,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | Done |
 | 3 | Hybrid search (`match_chunks`): meaning + keywords, filters, score floor | Done |
 | 4 | Accuracy test set and CI | Done |
-| 5 | MCP server and cited answers in Claude Desktop | Built; answer check in Claude Desktop pending |
+| 5 | MCP server and cited answers in Claude Desktop | Done |
 | 6 | Web app | Not started |
 | 7 | Deployment | Not started |
 | 8 | Work orders and n8n | Not started |
