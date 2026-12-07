@@ -132,7 +132,7 @@ them at a local Supabase (they write and delete test documents).
 ```powershell
 npx supabase start      # first run downloads several GB of images
 npx supabase db reset   # migrations + seed
-npx supabase test db    # the 29 pgTAP row-level security tests
+npx supabase test db    # the 45 pgTAP tests (row-level security and search)
 npx supabase status     # local URL and keys for a local .env
 npx supabase stop
 ```

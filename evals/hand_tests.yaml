@@ -1,0 +1,129 @@
+# Phase 3 hand-tested search questions (fictional Northstar documents).
+# Run:  uv run scripts/hand_test.py
+#
+# Each question has:
+#   q        the question, worded the way staff would ask it
+#   expect   one or more acceptable sections ("Title > Section > ..."); a
+#            test passes when one of them is in the top 5. Matching is by
+#            "starts with", so "Pet policy > Allowed pets" is enough.
+#            Leave expect out for a question the documents DON'T answer: it
+#            passes when the search says "no strong match".
+#   text     optional: the passing chunk must also contain this text
+#            (used to prove the current version wins over the retired one)
+#   as       optional demo login to search as (default admin@example.com)
+#   property optional property name to filter by
+#   forbid   optional titles that must NOT appear anywhere in the results
+#            (role and property filter checks)
+#
+# Phase 4 grows this into the ~50-question test set with a CI score.
+
+questions:
+  # --- direct lookups ---------------------------------------------------
+  - q: A tenant clogged the kitchen drain with grease. Who pays?
+    expect: [Tenant handbook > Damage and charge-backs > Drain clogs]
+  - q: What do I do first when a pipe bursts?
+    expect:
+      - Winter operations procedure > Frozen pipes > When a pipe bursts
+      - Maintenance and emergency procedure > Emergencies > Water leaks
+  - q: The CO detector keeps beeping every minute
+    expect:
+      - Smoke and CO detector procedure > When a tenant reports a problem > Chirping alarm
+      - Smoke and CO detector procedure > When a tenant reports a problem > CO alarm sounding
+  - q: When do we change the smoke alarm batteries?
+    expect: [Smoke and CO detector procedure > Testing schedule > Every October]
+  - q: Tenant says they have no heat and it's January
+    expect:
+      - Maintenance and emergency procedure > Emergencies > No heat
+      - Winter operations procedure > Heat
+  - q: Bed bugs reported in unit 4B, what are the steps?
+    expect: [Pest control procedure > Bed bugs > When a tenant reports bed bugs]
+  - q: How long do we have to return a security deposit?
+    expect: [Move-in, move-out and security deposit policy > Returning the deposit]
+  - q: What are the quiet hours?
+    expect: [Tenant handbook > Living here > Quiet hours]
+  - q: Tenant locked out late at night
+    expect: [Tenant handbook > Keys and lockouts]
+  - q: Can a tenant paint the walls?
+    expect: [Residential lease template > Alterations]
+  - q: How quickly must an emergency work order be reviewed?
+    expect: [Work order lifecycle > Review > How fast]
+  - q: Is an emotional support animal charged pet rent?
+    expect: [Pet policy > Service and assistance animals]
+  - q: When do we send the lease renewal offer?
+    expect: [Lease renewal policy > Timeline]
+  - q: Caller smells gas in the hallway
+    expect:
+      - Maintenance and emergency procedure > Emergencies > Gas smell
+      - Tenant handbook > Contacting Northstar > Life-threatening emergencies
+  - q: snow emergency
+    expect:
+      - Winter operations procedure > Snow and ice > Snow emergencies
+      - Riverside parking rules > Snow emergencies
+  - q: How much renter's insurance does a tenant need?
+    expect: [Tenant handbook > Living here > Renter's insurance]
+  - q: What insurance does a contractor need before starting?
+    expect: [Vendor policy > Before the first job]
+
+
+  # --- exact names and terms (where keyword search should help) -----------
+  - q: How much does Lakeside charge after hours?
+    as: manager.maple@example.com
+    expect: [Vendor rates and contracts > Preferred vendors and rates]
+  - q: How often does Prairie Pest treat the buildings?
+    expect: [Pest control procedure > Prevention]
+  - q: Does a new vendor need a W-9?
+    expect: [Vendor policy > Before the first job]
+  - q: Charge for an unreturned fob
+    expect: [Move-in, move-out and security deposit policy > Move-out > Cleaning and other charges]
+  - q: EV charger time limit
+    property: Riverside Townhomes
+    as: staff.riverside@example.com
+    expect: [Riverside parking rules > Electric vehicle charging]
+
+  # --- current version beats the retired one ------------------------------
+  - q: How much is the late fee?
+    expect: [Rent and late fee policy > Late fees]
+    text: "8%"
+  - q: Is the late fee still $10 per day?
+    expect: [Rent and late fee policy > Late fees]
+    text: "8%"
+  - q: What is the fee for a returned check?
+    expect: [Rent and late fee policy > Returned payments]
+    text: "$30"
+
+  # --- property-specific rules ---------------------------------------------
+  - q: How big can a dog be?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Dog size]
+  - q: How many pets can a tenant have?
+    expect: [Pet policy > Allowed pets]
+  - q: Where do guests park?
+    property: Riverside Townhomes
+    as: staff.riverside@example.com
+    expect: [Riverside parking rules > Guest parking]
+  - q: Where do guests park?
+    property: Maple Court Apartments
+    forbid: [Riverside parking rules]
+
+  # --- role checks ----------------------------------------------------------
+  - q: Who approves a $1,500 repair?
+    as: manager.maple@example.com
+    expect: [Vendor rates and contracts > Approval limits]
+  - q: What is the plumber's hourly rate?
+    as: manager.maple@example.com
+    expect: [Vendor rates and contracts > Preferred vendors and rates]
+  - q: What is the plumber's hourly rate?
+    as: staff.maple@example.com
+    forbid: [Vendor rates and contracts]
+  - q: Where is the vendor lockbox at Riverside?
+    as: staff.riverside@example.com
+    forbid: [Riverside vendor key access]
+
+  # --- not covered: should say "no strong match" --------------------------
+  - q: What are the swimming pool hours?
+  - q: How much is the company 401k match for employees?
+  - q: How do I reset the office Wi-Fi password?
+  - q: Who won the Vikings game last night?
+  - q: What is the dress code for office staff?
+  - q: Does Northstar pay tenants a referral bonus?
