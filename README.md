@@ -14,7 +14,7 @@ All data in this repo is fictional ("Northstar Property Management").
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Foundation: schema, logins and roles, row-level security, local setup | **In review** |
+| 1 | Foundation: schema, logins and roles, row-level security, local setup | Done |
 | 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | Not started |
 | 3 | Hybrid search (`match_chunks`) | Not started |
 | 4 | Accuracy test set and CI | Not started |
