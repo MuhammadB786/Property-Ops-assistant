@@ -6,6 +6,7 @@
 #   1. unit tests and the 45 database tests (row-level security, search)
 #   2. demo logins + ingest the seed documents with the real gte-small model
 #   3. scripts/eval_retrieval.py scores the 55 questions in evals/questions.yaml
+#   4. the MCP server (phase 5): one end-to-end run, then the answer-layer checks
 # The score appears on the run's Summary page. The run fails if the score
 # drops below MIN_SCORE.
 
@@ -27,6 +28,8 @@ env:
   # Throwaway logins on the throwaway database in this runner. Not a secret.
   DEMO_USER_PASSWORD: ci-demo-password-not-secret
   HF_HUB_DISABLE_PROGRESS_BARS: "1"
+  # The MCP server logs in as this demo login (phase 5).
+  MCP_LOGIN_EMAIL: admin@example.com
 
 jobs:
   retrieval:
@@ -86,6 +89,12 @@ jobs:
           --summary "$GITHUB_STEP_SUMMARY"
           --json retrieval-results.json
           --min-score "$MIN_SCORE"
+
+      - name: MCP server end to end (starts it like Claude Desktop and calls each tool)
+        run: uv run --frozen scripts/mcp_check.py
+
+      - name: Answer layer checks (coverage warnings, verify_answer)
+        run: uv run --frozen scripts/eval_answer_layer.py
 
       - name: Keep the per-question results
         if: always()

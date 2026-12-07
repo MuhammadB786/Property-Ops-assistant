@@ -138,6 +138,10 @@ in as the demo users. Read-only, so it is safe against the hosted project.
 GitHub Actions runs the same script on every push (repo > Actions >
 "Retrieval score" > a run > Summary shows the score).
 
+## 7. Phase 5: Claude Desktop
+
+See [mcp.md](mcp.md): six steps, about 10 minutes.
+
 ## Optional: fully local Supabase (needs Docker Desktop running)
 
 ```powershell
