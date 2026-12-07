@@ -72,16 +72,26 @@ everything else in it (a backup is saved next to it as `.bak`). The file
 is `%APPDATA%\Claude\claude_desktop_config.json`; if your Claude Desktop
 came from the Microsoft Store or the newer installer, it reads a private
 copy under `%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming\Claude\`,
-so the script writes to both. To see the file:
-`notepad "$env:APPDATA\Claude\claude_desktop_config.json"`.
+and the newest versions read `%LOCALAPPDATA%\Claude-Data\claude_...\`.
+The script writes to every one of these it finds. To see the file the app
+really reads: Settings > Desktop app > Extensions > Manage > Local MCP
+servers > Edit config.
 
 Then **quit Claude Desktop completely**: right-click its icon in the system
 tray (bottom right, by the clock; it may be under the ^ arrow) and choose
-Quit. Closing the window isn't enough. Open it again.
+Quit. Closing the window isn't enough while "Keep Claude running in the
+system tray" is on. Or, in PowerShell:
+`Get-Process | Where-Object { $_.Path -like "*Claude*" } | Stop-Process -Force`.
+Open it again.
 
-Check: in Claude Desktop, Settings > Developer should list `property-ops`
-as running. In a chat, the tools button (sliders icon under the message box)
+Check: Settings > Desktop app > Extensions > Manage, under **Local MCP
+servers**, should list `property-ops` as Running. (Older versions:
+Settings > Developer.) In a regular chat, the **+** under the message box
 lists property-ops with 3 tools.
+
+Use a regular Claude Desktop chat or a Project from the sidebar. A cloud
+project with threads runs on Anthropic's servers and can't reach a server
+on your laptop.
 
 ### 5. Make the Claude Project
 
@@ -105,7 +115,7 @@ tick the boxes. That's the phase 5 "done" check.
 
 | What you see | Fix |
 |---|---|
-| property-ops not listed, or "failed" in Settings > Developer | Read the log: `notepad "$env:APPDATA\Claude\logs\mcp-server-property-ops.log"`. Most often a missing `.env` line (the log says which). |
+| property-ops not listed under Local MCP servers, or "failed" | Read the log: `notepad "$env:APPDATA\Claude\logs\mcp-server-property-ops.log"`. Most often a missing `.env` line (the log says which). |
 | "Supabase login failed" | Wrong `MCP_LOGIN_EMAIL` or password in `.env`. |
 | "is not an active staff login" | That login exists but an admin hasn't activated it. |
 | The search takes long the first time | Normal: the model loads once per Claude Desktop start (about 10 s). |

@@ -14,7 +14,10 @@ Where the file lives:
            Claude Desktop installed from the Microsoft Store or the newer
            installer (MSIX) may read a private copy instead:
            %LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Roaming\\Claude\\
-           This script writes the entry to both when that folder exists.
+           Newer versions use %LOCALAPPDATA%\Claude-Data\claude_<id>\.
+           This script writes the entry to every one of these that exists.
+           To check which file the app reads: Settings > Desktop app >
+           Extensions > Manage > Local MCP servers > Edit config.
   macOS    ~/Library/Application Support/Claude/claude_desktop_config.json
 
 The entry starts mcp_server/server.py with this project's own Python
@@ -36,10 +39,17 @@ NAME = "property-ops"
 def config_files() -> list[Path]:
     if sys.platform == "win32":
         paths = [Path(os.environ["APPDATA"]) / "Claude" / "claude_desktop_config.json"]
-        packages = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
+        local = Path(os.environ.get("LOCALAPPDATA", ""))
+        packages = local / "Packages"
         if packages.is_dir():
             for pkg in sorted(packages.glob("Claude_*")):
                 paths.append(pkg / "LocalCache" / "Roaming" / "Claude" / "claude_desktop_config.json")
+        # Newer versions (late 2026) keep their data in Claude-Data\claude_<id>\.
+        data = local / "Claude-Data"
+        if data.is_dir():
+            for folder in sorted(data.glob("claude_*")):
+                if folder.is_dir():
+                    paths.append(folder / "claude_desktop_config.json")
         return paths
     if sys.platform == "darwin":
         return [Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"]
