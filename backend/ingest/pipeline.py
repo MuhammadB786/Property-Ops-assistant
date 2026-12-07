@@ -121,7 +121,10 @@ def find_duplicate(client, digest: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def ingest_file(client, path: Path, meta: DocumentMeta, embedder: Embedder) -> IngestResult:
+def ingest_file(
+    client, path: Path, meta: DocumentMeta, embedder: Embedder, uploaded_by: str | None = None
+) -> IngestResult:
+    """uploaded_by: the profile id of the person who uploaded it (web app)."""
     digest = file_hash(path.read_bytes())
     existing = find_duplicate(client, digest)
     if existing:
@@ -155,6 +158,7 @@ def ingest_file(client, path: Path, meta: DocumentMeta, embedder: Embedder) -> I
         "mime_type": prepared.mime_type,
         "page_count": extracted.page_count,
         "status": status,
+        "uploaded_by": uploaded_by,
     }
     chunks = [
         {

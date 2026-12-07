@@ -7,6 +7,8 @@
 #   2. demo logins + ingest the seed documents with the real gte-small model
 #   3. scripts/eval_retrieval.py scores the 55 questions in evals/questions.yaml
 #   4. the MCP server (phase 5): one end-to-end run, then the answer-layer checks
+#   5. the web app's API (phase 6): upload as a manager, find it as staff
+# A second job checks that the web app (web/) passes lint and builds.
 # The score appears on the run's Summary page. The run fails if the score
 # drops below MIN_SCORE.
 
@@ -96,6 +98,11 @@ jobs:
       - name: Answer layer checks (coverage warnings, verify_answer)
         run: uv run --frozen scripts/eval_answer_layer.py
 
+      - name: Web app API (phase 6) - log in, upload a file, find it by search
+        env:
+          RUN_DB_TESTS: "1"
+        run: uv run --frozen pytest -q tests/test_api_db.py
+
       - name: Keep the per-question results
         if: always()
         uses: actions/upload-artifact@v7
@@ -103,3 +110,21 @@ jobs:
           name: retrieval-results
           path: retrieval-results.json
           if-no-files-found: ignore
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - name: Build the static site
+        run: npm run build

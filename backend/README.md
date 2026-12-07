@@ -6,4 +6,8 @@ Backend code.
 - `search/` (phase 3): embeds a question and calls the `match_chunks`
   database function (hybrid search with filters and a score floor). Try it
   with `scripts/search.py`. Design and test results: `docs/search.md`.
-- FastAPI endpoints for upload and intake come in phases 6 and 8.
+- `api/` (phase 6): the web app's FastAPI backend. Login check, document
+  library, upload (runs the ingest pipeline), search, approval queue. Run it
+  with `uv run uvicorn backend.api.app:app --port 8000`. Design and run
+  steps: `web/README.md`.
+- Intake endpoints for n8n come in phase 8.
