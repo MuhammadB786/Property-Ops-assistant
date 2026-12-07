@@ -1,6 +1,9 @@
 """Phase 1 'done' check: log in as each demo user through the public API and
 confirm they see exactly what the row-level security rules allow.
 
+Phase 2 adds: each user can download the original file of every document
+they can read, and no other.
+
 Uses only the PUBLISHABLE key plus each user's password, the same way a
 browser or the MCP server will connect, so this tests the real thing.
 
@@ -17,7 +20,17 @@ from settings import require
 RIVERSIDE = "22222222-2222-2222-2222-222222222222"
 
 
-def check_user(url: str, key: str, password: str, person: dict) -> list[str]:
+def stored_files(url: str, key: str, password: str) -> dict[str, str]:
+    """Every uploaded file's path -> its document title, seen as the admin."""
+    admin = next(p for p in DEMO_USERS if p["role"] == "admin")
+    client = create_client(url, key)
+    client.auth.sign_in_with_password({"email": admin["email"], "password": password})
+    rows = client.table("documents").select("title, storage_path").execute().data
+    client.auth.sign_out()
+    return {r["storage_path"]: r["title"] for r in rows if r["storage_path"]}
+
+
+def check_user(url: str, key: str, password: str, person: dict, files: dict[str, str]) -> list[str]:
     problems: list[str] = []
     client = create_client(url, key)
     session = client.auth.sign_in_with_password(
@@ -45,6 +58,16 @@ def check_user(url: str, key: str, password: str, person: dict) -> list[str]:
     }
     if not chunk_docs <= person["expect_documents"]:
         problems.append(f"chunks leak documents: {sorted(chunk_docs - person['expect_documents'])}")
+
+    # Original files in Storage follow the same rules as their documents.
+    for path, title in files.items():
+        try:
+            client.storage.from_("documents").download(path)
+            could_download = True
+        except Exception:
+            could_download = False
+        if could_download != (title in person["expect_documents"]):
+            problems.append(f"file of '{title}': download {'allowed' if could_download else 'blocked'}")
 
     profiles = client.table("profiles").select("id").execute().data
     if person["role"] != "admin" and [p["id"] for p in profiles] != [my_id]:
@@ -94,11 +117,15 @@ def main() -> None:
     key = require("SUPABASE_PUBLISHABLE_KEY")
     password = require("DEMO_USER_PASSWORD")
 
+    files = stored_files(url, key, password)
+    if not files:
+        print("note: no uploaded files yet, so file downloads aren't checked (run ingest_seed.py)")
+
     # Run the admin last so it can tidy up the managers' test documents.
     people = sorted(DEMO_USERS, key=lambda p: p["role"] == "admin")
     failed = False
     for person in people:
-        problems = check_user(url, key, password, person)
+        problems = check_user(url, key, password, person, files)
         status = "PASS" if not problems else "FAIL"
         print(f"{status}  {person['email']:<30} ({person['role']})")
         for p in problems:

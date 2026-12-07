@@ -1,0 +1,116 @@
+# The fictional Northstar document library, loaded by scripts/ingest_seed.py
+# in this order. Order matters for versions: the 2024 late fee policy goes in
+# first, so the 2026 file with the same title becomes version 2 and retires it.
+#
+# Fields: file, title, type (policy | procedure | form | lease | other),
+# audience (tenant | staff | vendor), effective_date, and optionally
+# property (a property name; left out = company-wide) and min_role
+# (staff | manager | admin; default staff).
+
+documents:
+  - file: tenant-handbook.pdf
+    title: Tenant handbook
+    type: policy
+    audience: tenant
+    effective_date: 2026-01-01
+
+  - file: rent-and-late-fee-policy-2024.pdf
+    title: Rent and late fee policy
+    type: policy
+    audience: tenant
+    effective_date: 2024-01-01
+
+  - file: rent-and-late-fee-policy-2026.pdf
+    title: Rent and late fee policy
+    type: policy
+    audience: tenant
+    effective_date: 2026-01-01
+
+  - file: maintenance-and-emergency-procedure.pdf
+    title: Maintenance and emergency procedure
+    type: procedure
+    audience: staff
+    effective_date: 2026-01-15
+
+  - file: work-order-lifecycle.docx
+    title: Work order lifecycle
+    type: procedure
+    audience: staff
+    effective_date: 2026-01-15
+
+  - file: winter-operations-procedure.docx
+    title: Winter operations procedure
+    type: procedure
+    audience: staff
+    effective_date: 2025-10-01
+
+  - file: pest-control-procedure.docx
+    title: Pest control procedure
+    type: procedure
+    audience: staff
+    effective_date: 2025-06-01
+
+  - file: smoke-and-co-detector-procedure.pdf
+    title: Smoke and CO detector procedure
+    type: procedure
+    audience: staff
+    effective_date: 2025-09-01
+
+  - file: pet-policy.docx
+    title: Pet policy
+    type: policy
+    audience: tenant
+    effective_date: 2026-02-01
+
+  - file: lease-renewal-policy.docx
+    title: Lease renewal policy
+    type: policy
+    audience: staff
+    effective_date: 2026-01-01
+
+  - file: move-in-move-out-and-security-deposits.pdf
+    title: Move-in, move-out and security deposit policy
+    type: policy
+    audience: tenant
+    effective_date: 2026-01-01
+
+  - file: residential-lease-template.docx
+    title: Residential lease template
+    type: lease
+    audience: tenant
+    effective_date: 2026-01-01
+
+  - file: vendor-policy.docx
+    title: Vendor policy
+    type: policy
+    audience: vendor
+    effective_date: 2026-03-01
+
+  - file: vendor-rates-and-contracts.pdf
+    title: Vendor rates and contracts
+    type: policy
+    audience: staff
+    min_role: manager
+    effective_date: 2026-03-01
+
+  - file: maple-court-pet-rules.docx
+    title: Maple Court pet rules
+    type: policy
+    audience: tenant
+    property: Maple Court Apartments
+    effective_date: 2026-02-01
+
+  - file: riverside-parking-rules.md
+    title: Riverside parking rules
+    type: policy
+    audience: tenant
+    property: Riverside Townhomes
+    effective_date: 2026-02-01
+
+  - file: riverside-vendor-key-access.txt
+    title: Riverside vendor key access
+    type: procedure
+    audience: vendor
+    property: Riverside Townhomes
+    min_role: manager
+    effective_date: 2026-02-01
