@@ -189,6 +189,7 @@ def test_admin_uploads_company_wide(api, tokens, word):
     assert any(word in h["document_title"] for h in found["hits"])
 
 
-def test_work_order_queue_placeholder(api, tokens):
+def test_work_order_queue_is_live(api, tokens):
+    """Phase 8 replaced the placeholder: the queue answers for real."""
     r = api.get("/api/work-orders", headers=tokens["manager.maple"]).json()
-    assert r == {"available": False, "status": "pending_review", "work_orders": []}
+    assert r["available"] is True and r["status"] == "pending_review" and r["can_decide"] is True

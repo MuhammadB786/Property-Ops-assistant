@@ -6,7 +6,13 @@
 Starts mcp_server/server.py the same way Claude Desktop does (a child
 process talking MCP over stdin/stdout), lists its tools, then calls each
 one: a search, a whole document, and verify_answer on a correct draft and
-on a draft with a made-up number and a made-up source. No AI involved.
+on a draft with a made-up number and a made-up source. Then the work-order
+tools (phase 8): a unit lookup and the open work orders. No AI involved.
+
+    uv run scripts/mcp_check.py --draft-work-order
+
+also drafts one work order (pending review) to prove create_work_order works.
+It stays in the queue, so reject it there afterwards.
 """
 
 import argparse
@@ -38,7 +44,7 @@ def payload(result) -> dict:
     return data
 
 
-async def run(question: str, prop: str | None) -> None:
+async def run(question: str, prop: str | None, draft: bool = False) -> None:
     env = {**os.environ, "HF_HUB_OFFLINE": os.environ.get("HF_HUB_OFFLINE", "1")}
     params = StdioServerParameters(command=sys.executable, args=[str(SERVER)], env=env)
     async with Client(params, read_timeout_seconds=180) as client:
@@ -76,18 +82,47 @@ async def run(question: str, prop: str | None) -> None:
         for p in nok["problems"]:
             print("  problem:", p)
 
-        if ok["ok"] and not nok["ok"]:
-            print("\nAll good. Connect Claude Desktop next (docs/mcp.md, step 4).")
-        else:
+        if not (ok["ok"] and not nok["ok"]):
             sys.exit("\nSomething is off: the checks above didn't come out as expected.")
+
+        # Phase 8: work orders. Needs scripts/seed_work_orders.py to have run.
+        names = {t.name for t in tools.tools}
+        if {"lookup_unit", "list_work_orders", "create_work_order"} - names:
+            sys.exit("\nThe work-order tools are missing.")
+        unit = payload(await client.call_tool("lookup_unit", {"property": "Maple Court", "unit": "204"}))
+        print(f"\nlookup_unit Maple Court 204 -> {unit['status']}", end="")
+        if unit["status"] == "found":
+            tenants = unit["tenants"] if isinstance(unit["tenants"], list) else []
+            print(f": {', '.join(t['name'] for t in tenants) or 'no tenant'}, "
+                  f"{len(unit['open_work_orders'])} open work orders")
+        else:
+            print(f" ({unit.get('message')})")
+        listed = payload(await client.call_tool("list_work_orders", {"status": "open"}))
+        print(f"list_work_orders open -> {listed.get('count', 0)}")
+        for w in listed.get("work_orders", [])[:5]:
+            print(f"  {w['work_order']} {w['urgency']:<9} {w['status']:<14} {w['property']} {w['unit'] or ''}: "
+                  f"{w['description'][:50]}")
+        if draft:
+            made = payload(await client.call_tool("create_work_order", {
+                "property": "Maple Court", "unit": "204",
+                "description": "Check from mcp_check.py: the bathroom light fixture is out"}))
+            if made.get("status") != "drafted" or made["work_order"]["status"] != "pending_review":
+                sys.exit(f"create_work_order failed: {made}")
+            print(f"create_work_order -> {made['work_order']['work_order']}, {made['work_order']['urgency']}, "
+                  f"{made['work_order']['status']} ({made['work_order']['urgency_rule']})")
+        if unit["status"] != "found":
+            sys.exit("\nlookup_unit found nothing. Did you run scripts/seed_work_orders.py?")
+        print("\nAll good. Connect Claude Desktop next (docs/mcp.md, step 4).")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("question", nargs="?", default="A tenant clogged the kitchen drain with grease. Who pays?")
     parser.add_argument("--property")
+    parser.add_argument("--draft-work-order", action="store_true",
+                        help="also draft one work order (pending review) with create_work_order")
     args = parser.parse_args()
-    asyncio.run(run(args.question, args.property))
+    asyncio.run(run(args.question, args.property, args.draft_work_order))
 
 
 if __name__ == "__main__":

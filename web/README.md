@@ -32,8 +32,10 @@ browser ──login──▶ Supabase Auth (publishable key)
   searchable as soon as the page says "Added".
 - **Search** is phase 3's `match_chunks`, the same one Claude Desktop uses,
   shown with the source id, section, page and property.
-- **Approval queue** is a placeholder until phase 8 adds the work-order
-  tables and the n8n intake flow.
+- **Approval queue** (phase 8) lists work orders by status, most urgent
+  first, with the urgency rule each one matched and its history. Managers
+  and admins approve, reject (with a reason), assign and complete; staff
+  see the queue. It refreshes every 30 seconds. See docs/work-orders.md.
 - The web app is a **static site** (`npm run build` writes plain files to
   `web/out/`), so in phase 7 Caddy can serve it with no Node server.
 

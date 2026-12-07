@@ -23,7 +23,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 5 | MCP server and cited answers in Claude Desktop | Done |
 | 6 | Web app: login, upload, document library, search, approval queue | Done |
 | 7 | Deployment | Not started |
-| 8 | Work orders and n8n | Not started |
+| 8 | Work orders and n8n: tenant form, urgency rules, approval email and queue, morning digest | Built, testing on laptop |
 | 9 | Hardening and write-up | Not started |
 
 ## Layout
@@ -31,10 +31,10 @@ All data in this repo is fictional ("Northstar Property Management").
 ```
 supabase/       migrations, seed data, row-level security tests
 scripts/        demo-user setup and the RLS check against a real project
-backend/        ingestion (phase 2), search (phase 3), the web app's FastAPI API (phase 6)
+backend/        ingestion (phase 2), search (phase 3), the web app's FastAPI API (phase 6), work-order intake (phase 8)
 mcp_server/     MCP server for Claude Desktop: search, whole documents, answer checks (phase 5)
 web/            Next.js web app: login, search, library, upload, approvals (phase 6)
-n8n/            exported workflows (phase 8)
+n8n/            exported workflows: tenant request form, morning digest (phase 8)
 seed/           fictional Northstar documents: source text and generated PDF/Word files
 evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4); answer check (phase 5)
 deploy/         Docker Compose and Caddy (phase 7)
@@ -121,8 +121,8 @@ Staff log in, search the policies (each result shows its source id, section,
 page and property), browse the document library with old versions kept, and
 managers upload PDFs and Word files with their details: document type,
 audience, property, effective date and who may read it. A new upload is
-searchable a few seconds later. The approval queue is ready for phase 8's
-work orders.
+searchable a few seconds later. Managers approve or reject work orders in
+the approval queue (phase 8).
 
 It is a Next.js static site plus a FastAPI backend. The backend acts as the
 logged-in person, so row-level security decides what each page shows, and
@@ -130,6 +130,23 @@ uploads go through the same phase 1 rule (managers for their own properties,
 admins anywhere).
 
 Run it, and how it works: [web/README.md](web/README.md).
+
+## Work orders and n8n (phase 8)
+
+A tenant fills in a maintenance form (n8n). The API matches the request
+against the urgency rules in the emergency procedure (gas smell, water leak,
+no heat in winter, ...), saves a work order as **pending review** with the
+rule it matched and that rule's source id, and n8n emails the approver.
+They approve or reject from the email or the approval queue; a rejection
+needs a reason. Every weekday at 7:00 a.m. n8n emails a digest of open
+emergencies and overdue work orders. In Claude Desktop, staff can look up a
+unit, list work orders and draft new ones, always pending review.
+
+Units, tenants and work orders are a small CRM in Supabase with the same
+row-level security as documents. Logins can only change work orders through
+two database functions that check the role, the property and the lifecycle.
+
+How it works and how to run it: [docs/work-orders.md](docs/work-orders.md).
 
 ## Who can see what (phase 1)
 

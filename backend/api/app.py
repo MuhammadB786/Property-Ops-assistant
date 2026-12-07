@@ -120,7 +120,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Property ops assistant API", version="0.6.0", lifespan=lifespan)
+app = FastAPI(title="Property ops assistant API", version="0.8.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.web_origins,
@@ -395,8 +395,7 @@ def search(
     }
 
 
-@app.get("/api/work-orders")
-def work_orders(caller: CallerDep, status: str = "pending_review") -> dict:
-    """The approval queue. Work-order tables arrive in phase 8 (with the n8n
-    intake flow); until then the queue is empty and says so."""
-    return {"available": False, "status": status, "work_orders": []}
+# Phase 8: the approval queue, n8n intake and digest, approval email links.
+from backend.api.work_orders import router as work_orders_router  # noqa: E402
+
+app.include_router(work_orders_router)
