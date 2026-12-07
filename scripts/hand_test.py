@@ -46,7 +46,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--file", default=str(ROOT / "evals" / "hand_tests.yaml"))
     parser.add_argument("--floor", type=float, help="override the score floor (min_similarity)")
-    parser.add_argument("--keyword-weight", type=float, help="override keyword_weight (default 1)")
+    parser.add_argument("--keyword-weight", type=float, help="override keyword_weight (database default 0.25)")
     parser.add_argument("--rrf-k", type=int, help="override rrf_k (default 60)")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
