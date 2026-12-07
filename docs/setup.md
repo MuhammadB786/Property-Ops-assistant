@@ -127,6 +127,17 @@ The extraction and chunking tests run offline. The database tests in
 `tests/test_ingest_db.py` are skipped unless `RUN_DB_TESTS=1` is set; point
 them at a local Supabase (they write and delete test documents).
 
+### Retrieval score (phase 4)
+
+```powershell
+uv run scripts/eval_retrieval.py
+```
+
+Scores the search against the 55 questions in `evals/questions.yaml`, logged
+in as the demo users. Read-only, so it is safe against the hosted project.
+GitHub Actions runs the same script on every push (repo > Actions >
+"Retrieval score" > a run > Summary shows the score).
+
 ## Optional: fully local Supabase (needs Docker Desktop running)
 
 ```powershell
