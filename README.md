@@ -20,7 +20,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | Done |
 | 3 | Hybrid search (`match_chunks`): meaning + keywords, filters, score floor | Done |
 | 4 | Accuracy test set and CI | Done |
-| 5 | MCP server and cited answers in Claude Desktop | Not started |
+| 5 | MCP server and cited answers in Claude Desktop | Built; answer check in Claude Desktop pending |
 | 6 | Web app | Not started |
 | 7 | Deployment | Not started |
 | 8 | Work orders and n8n | Not started |
@@ -32,11 +32,11 @@ All data in this repo is fictional ("Northstar Property Management").
 supabase/       migrations, seed data, row-level security tests
 scripts/        demo-user setup and the RLS check against a real project
 backend/        ingestion (phase 2) and search (phase 3); FastAPI endpoints (phases 6, 8)
-mcp_server/     MCP server for Claude Desktop (phase 5)
+mcp_server/     MCP server for Claude Desktop: search, whole documents, answer checks (phase 5)
 web/            web app (phase 6)
 n8n/            exported workflows (phase 8)
 seed/           fictional Northstar documents: source text and generated PDF/Word files
-evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4)
+evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4); answer check (phase 5)
 deploy/         Docker Compose and Caddy (phase 7)
 docs/           setup guides and design notes
 tests/          extraction, chunking and ingestion tests (uv run pytest)
@@ -95,6 +95,25 @@ keyword half is what lets exact names through the "no strong match" floor
 ("When do we call ClearDry?" scores only 0.79 on meaning), and real company
 files are full of unit numbers, vendor names and form codes. Details and
 the misses: [docs/search.md](docs/search.md#phase-4-test-set-results).
+
+## Cited answers in Claude Desktop (phase 5)
+
+Claude Desktop calls this project's MCP server (`mcp_server/`, official
+Python `mcp` SDK) with three read-only tools: `search_policies` returns the
+best sections, each with a source id like `[S26]`, its document, section and
+page; `get_document` reads a whole document; `verify_answer` checks Claude's
+draft before it's sent: every cited id must really have been retrieved, and
+every number must appear in the text it cites. The server signs in as a
+staff login, never with the secret key, so Claude sees only what that
+person may read.
+
+On the 55 test questions: all 8 that the documents don't cover are caught
+(the search's "no strong match", plus a warning when a question word like
+"Bitcoin" appears in no document at all), and verify_answer accepts 38 of
+38 correct drafts and rejects 38 of 38 with a changed number.
+
+Setup in 6 steps and how it works: [docs/mcp.md](docs/mcp.md). By-hand
+answer check: [evals/answer_check.md](evals/answer_check.md).
 
 ## Who can see what (phase 1)
 
