@@ -14,7 +14,7 @@ Where the file lives:
            Claude Desktop installed from the Microsoft Store or the newer
            installer (MSIX) may read a private copy instead:
            %LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Roaming\\Claude\\
-           Newer versions use %LOCALAPPDATA%\Claude-Data\claude_<id>\.
+           Newer versions use %LOCALAPPDATA%\\Claude-Data\\claude_<id>\\.
            This script writes the entry to every one of these that exists.
            To check which file the app reads: Settings > Desktop app >
            Extensions > Manage > Local MCP servers > Edit config.
