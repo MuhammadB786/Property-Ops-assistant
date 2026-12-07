@@ -1,0 +1,402 @@
+# Phase 4 accuracy test set: 55 questions about the fictional Northstar
+# documents, written fresh (not copied from the phase 3 hand tests) so the
+# score isn't measured on the same questions the search was tuned on.
+#
+# Run the retrieval score:   uv run scripts/eval_retrieval.py
+# GitHub Actions runs it on every push (.github/workflows/retrieval.yml).
+#
+# Fields
+#   id          short unique name, used in reports
+#   type        lookup        one section answers it
+#               two_doc       needs sections from two documents
+#               property      a property's own rule must win (or the other
+#                             property's rule must stay out)
+#               outdated      a retired document version must not leak in
+#               unanswerable  the documents don't cover it: the search must
+#                             say "no strong match"
+#               access        role check: a document the person may not read
+#                             must never come back
+#   q           the question, worded the way staff ask it
+#   expect      acceptable sections ("Title > Section > ..."). Passing needs
+#               ONE of them in the top 5. Matching is "starts with".
+#   expect_also two_doc only: a second list; one of these must ALSO be in
+#               the top 5
+#   key_facts   what a correct answer must say. The retrieval score checks
+#               that each one appears in the text of the top 5 chunks
+#               (reported separately); phase 7 checks Claude's answers too.
+#   wrong_facts outdated only: text from the retired version that must NOT
+#               appear in the top 5
+#   as          demo login to search as (default admin@example.com)
+#   property    property to filter by
+#   forbid      document titles that must not appear anywhere in the results
+
+questions:
+  # === Direct lookups (20) ================================================
+  - id: office-hours
+    type: lookup
+    q: What time does the Northstar office open and close?
+    expect: [Tenant handbook > Contacting Northstar > Office and phone numbers]
+    key_facts: ["8:30 a.m.", "5:00 p.m."]
+
+  - id: emergency-number
+    type: lookup
+    q: What's the 24-hour emergency maintenance phone number?
+    expect:
+      - Tenant handbook > Contacting Northstar > Office and phone numbers
+      - Tenant handbook > Requesting maintenance > What counts as an emergency
+    key_facts: ["(612) 555-0199"]
+
+  - id: oncall-callback
+    type: lookup
+    q: How fast does the on-call tech have to call a tenant back after hours?
+    expect: [Maintenance and emergency procedure > After-hours on-call]
+    key_facts: ["15 minutes"]
+
+  - id: no-hot-water-urgency
+    type: lookup
+    q: Is no hot water an emergency or urgent, and how fast do we respond?
+    expect:
+      - Maintenance and emergency procedure > Urgency levels
+      - Tenant handbook > Requesting maintenance > Response times
+    key_facts: ["Urgent", "24 hours"]
+
+  - id: sewage-cleanup
+    type: lookup
+    q: Can our maintenance techs clean up drywall after a sewage backup?
+    expect: [Maintenance and emergency procedure > Emergencies > Sewage backup]
+    key_facts: ["licensed restoration vendor"]
+
+  - id: electrical-panel
+    type: lookup
+    q: Outlet is sparking and smells like burning, can the tech open the panel?
+    expect: [Maintenance and emergency procedure > Emergencies > Electrical hazards]
+    key_facts: ["licensed electrician"]
+
+  - id: entry-notice
+    type: lookup
+    q: How much notice do we give before entering a unit for a non-emergency repair?
+    expect: [Tenant handbook > Requesting maintenance > Entering your home]
+    key_facts: ["24 hours", "8:00 a.m. and 8:00 p.m."]
+
+  - id: smoking-distance
+    type: lookup
+    q: How far from the entrance do people have to be to smoke?
+    expect: [Tenant handbook > Living here > Smoking]
+    key_facts: ["25 feet"]
+
+  - id: bulk-pickup
+    type: lookup
+    q: Tenant wants to get rid of an old mattress, what does that cost?
+    expect: [Tenant handbook > Living here > Trash and recycling]
+    key_facts: ["$40 per item"]
+
+  - id: chargeback-dispute
+    type: lookup
+    q: How long does a tenant have to dispute a charge-back?
+    expect: [Tenant handbook > Damage and charge-backs > How charges are billed]
+    key_facts: ["14 days"]
+
+  - id: deposit-interest
+    type: lookup
+    q: What interest rate do we pay on security deposits?
+    expect: [Move-in, move-out and security deposit policy > Returning the deposit]
+    key_facts: ["1% per year"]
+
+  - id: movein-form
+    type: lookup
+    q: How many days does a new tenant have to add things to the move-in condition form?
+    expect: [Move-in, move-out and security deposit policy > Move-in > Move-in inspection]
+    key_facts: ["7 days"]
+
+  - id: wear-and-tear
+    type: lookup
+    q: Are small nail holes charged at move-out?
+    expect: [Move-in, move-out and security deposit policy > Move-out > Normal wear and tear versus damage]
+    key_facts: ["small nail holes"]
+
+  - id: early-termination
+    type: lookup
+    q: What does it cost to break a lease early?
+    expect: [Residential lease template > Ending the lease early]
+    key_facts: ["two months' rent", "60 days"]
+
+  - id: airbnb
+    type: lookup
+    q: Can a tenant list their apartment on Airbnb?
+    expect: [Residential lease template > Subletting and guests]
+    key_facts: ["home-sharing"]
+
+  - id: cockroach-followup
+    type: lookup
+    q: Roaches in a unit, how often are follow-up treatments?
+    expect: [Pest control procedure > Cockroaches]
+    key_facts: ["2 weeks apart"]
+
+  - id: rats-urgent
+    type: lookup
+    q: How quickly must we deal with rats inside an apartment?
+    expect: [Pest control procedure > Mice and rats]
+    key_facts: ["24 hours"]
+
+  - id: co-alarm-age
+    type: lookup
+    q: How old can a carbon monoxide detector get before we replace it?
+    expect: [Smoke and CO detector procedure > Testing schedule > Replacement age]
+    key_facts: ["7 years"]
+
+  - id: frozen-pipe-thaw
+    type: lookup
+    q: Can a tech use a torch to thaw a frozen pipe?
+    expect: [Winter operations procedure > Frozen pipes > When a pipe freezes]
+    key_facts: ["Never use an open flame"]
+
+  - id: morning-digest
+    type: lookup
+    q: When does the overdue work order digest go out?
+    expect: [Work order lifecycle > Overdue work orders]
+    key_facts: ["7:00 a.m."]
+
+  # === Exact names and codes (5): where keyword search should earn its keep
+  - id: centerpoint
+    type: lookup
+    q: When do we call CenterPoint Energy?
+    expect:
+      - Maintenance and emergency procedure > Emergencies > Gas smell
+      - Smoke and CO detector procedure > When a tenant reports a problem > CO alarm sounding
+      - Tenant handbook > Contacting Northstar > Life-threatening emergencies
+    key_facts: ["CenterPoint Energy"]
+
+  - id: cleardry
+    type: lookup
+    q: When do we call ClearDry?
+    expect:
+      - Winter operations procedure > Frozen pipes > When a pipe bursts
+      - Vendor rates and contracts > Preferred vendors and rates
+    key_facts: ["ClearDry Restoration"]
+
+  - id: northwind-inspection
+    type: lookup
+    q: By what date does Northwind inspect the furnaces?
+    expect: [Winter operations procedure > Heat]
+    key_facts: ["November 1"]
+
+  - id: capitol-city-towing
+    type: lookup
+    q: Capitol City Towing phone number
+    property: Riverside Townhomes
+    as: staff.riverside@example.com
+    expect: [Riverside parking rules > Towing]
+    key_facts: ["(651) 555-0177"]
+
+  - id: rejected-status
+    type: lookup
+    q: Who can set a work order to Rejected?
+    expect:
+      - Work order lifecycle > Statuses
+      - Work order lifecycle > Rejecting
+    key_facts: ["Supervisor or manager"]
+
+  # === Two-document answers (8) ===========================================
+  - id: clog-chargeback-total
+    type: two_doc
+    q: The plumber found wipes caused the clog. What exactly do we bill the tenant?
+    expect: [Tenant handbook > Damage and charge-backs > Drain clogs]
+    expect_also:
+      - Tenant handbook > Damage and charge-backs > How charges are billed
+      - Maintenance and emergency procedure > Tenant-caused damage
+      - Vendor rates and contracts > Charging tenants
+    key_facts: ["wipes", "$25 administrative fee"]
+
+  - id: burst-pipe-steps
+    type: two_doc
+    q: A pipe burst in a vacant unit during the cold snap. Walk me through what to do and who to call.
+    expect: [Winter operations procedure > Frozen pipes > When a pipe bursts]
+    expect_also: [Maintenance and emergency procedure > Emergencies > Water leaks]
+    key_facts: ["ClearDry Restoration", "within 24 hours"]
+
+  - id: pet-total-monthly
+    type: two_doc
+    q: A Maple Court tenant wants a 30 pound dog. Is it allowed and what deposit and monthly pet rent do they pay?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Dog size]
+    expect_also: [Maple Court pet rules > Pet rent, Pet policy > Pet fees]
+    key_facts: ["35 pounds", "$40 per month", "$300"]
+
+  - id: renewal-notice-vs-moveout
+    type: two_doc
+    q: A tenant isn't renewing. How much notice do they owe us, and what do we send them about moving out?
+    expect: [Lease renewal policy > Tenants who leave]
+    expect_also:
+      - Move-in, move-out and security deposit policy > Move-out > Notice
+      - Tenant handbook > Moving out
+    key_facts: ["60 days", "move-out checklist"]
+
+  - id: approval-and-review
+    type: two_doc
+    q: A furnace repair is estimated at $1,800. Who has to approve it and how fast must the work order be reviewed?
+    as: manager.maple@example.com
+    expect: [Vendor rates and contracts > Approval limits]
+    expect_also: [Work order lifecycle > Review > How fast]
+    key_facts: ["property manager", "1 business day"]
+
+  - id: bedbug-cost
+    type: two_doc
+    q: Bed bugs confirmed. Who pays for the heat treatment and what does Prairie Pest charge for it?
+    as: manager.maple@example.com
+    expect: [Pest control procedure > Bed bugs > Treatment]
+    expect_also: [Vendor rates and contracts > Preferred vendors and rates]
+    key_facts: ["first treatment", "$1,200 per unit"]
+
+  - id: lockout-fee-vs-locksmith
+    type: two_doc
+    q: Tenant got locked out after hours. What do we charge them, and what does the locksmith charge us?
+    as: manager.maple@example.com
+    expect: [Tenant handbook > Keys and lockouts]
+    expect_also: [Vendor rates and contracts > Preferred vendors and rates]
+    key_facts: ["$75", "$85 per lockout"]
+
+  - id: new-vendor-key
+    type: two_doc
+    q: A new HVAC vendor starts at Riverside next week. What paperwork do we need and how do they get unit keys?
+    as: manager.maple@example.com
+    expect: [Vendor policy > Before the first job]
+    expect_also:
+      - Riverside vendor key access > LOCKBOX
+      - Riverside vendor key access > KEY LOG
+      - Vendor policy > Keys
+    key_facts: ["$1,000,000", "W-9", "key log"]
+
+  # === Property-specific rules (7) =======================================
+  - id: maple-pet-count
+    type: property
+    q: Can a tenant have a dog and a cat?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Pet limit]
+    key_facts: ["one pet per unit"]
+
+  - id: maple-pet-rent
+    type: property
+    q: How much is monthly pet rent?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Pet rent]
+    key_facts: ["$40 per month"]
+
+  - id: maple-dog-gym
+    type: property
+    q: Can dogs go in the fitness room?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Relief area and common areas]
+    key_facts: ["fitness room"]
+
+  - id: maple-grandfathered
+    type: property
+    q: The tenant's 50 lb lab was registered last year. Do they have to get rid of it?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    expect: [Maple Court pet rules > Existing pets]
+    key_facts: ["February 1, 2026"]
+
+  - id: riverside-guest-48h
+    type: property
+    q: How long can a visitor's car stay in the guest spots?
+    property: Riverside Townhomes
+    as: staff.riverside@example.com
+    expect: [Riverside parking rules > Guest parking]
+    key_facts: ["48 hours"]
+
+  - id: riverside-rent-cap
+    type: property
+    q: Is there anything special about raising renewal rent at Riverside?
+    property: Riverside Townhomes
+    expect: [Lease renewal policy > Setting renewal rent]
+    key_facts: ["3%", "rent stabilization"]
+
+  - id: maple-no-riverside-parking
+    type: property
+    q: Can tenants park a boat or trailer here?
+    property: Maple Court Apartments
+    as: staff.maple@example.com
+    forbid: [Riverside parking rules]
+
+  # === Outdated-version traps (5) =========================================
+  # The 2024 rent policy was replaced on January 1, 2026. Its numbers must
+  # never reach the answer.
+  - id: late-fee-max
+    type: outdated
+    q: What's the most we can charge in late fees in one month?
+    expect: [Rent and late fee policy > Late fees]
+    key_facts: ["8%", "no more than one late fee"]
+    wrong_facts: ["$150", "$10 per day"]
+
+  - id: late-fee-example
+    type: outdated
+    q: Rent of $1,450 is overdue. How much is the late fee?
+    expect: [Rent and late fee policy > Late fees]
+    key_facts: ["$116"]
+    wrong_facts: ["$50 is charged"]
+
+  - id: nsf-fee
+    type: outdated
+    q: How much do we charge for a bounced check?
+    expect: [Rent and late fee policy > Returned payments]
+    key_facts: ["$30 fee"]
+    wrong_facts: ["$35 fee"]
+
+  - id: personal-checks
+    type: outdated
+    q: Can a tenant still pay rent with a personal check at the office?
+    expect:
+      - Rent and late fee policy > Accepted payment methods
+      - Tenant handbook > Paying rent
+    key_facts: ["personal checks are not accepted"]
+    wrong_facts: ["personal check dropped at the office"]
+
+  - id: partial-payment
+    type: outdated
+    q: A tenant can only pay half the rent this month. What are the options?
+    expect: [Rent and late fee policy > Payment plans]
+    key_facts: ["payment plan", "60 days"]
+    wrong_facts: ["Partial payments are not accepted"]
+
+  # === Not covered: should say "no strong match" (8) =====================
+  - id: no-gym-hours
+    type: unanswerable
+    q: What are the fitness center opening hours?
+  - id: no-pto
+    type: unanswerable
+    q: How many vacation days do maintenance techs get per year?
+  - id: no-hoa
+    type: unanswerable
+    q: When is the next HOA board meeting?
+  - id: no-crypto
+    type: unanswerable
+    q: Can tenants pay rent in Bitcoin?
+  - id: no-weather
+    type: unanswerable
+    q: What's the weather forecast for Minneapolis tomorrow?
+  - id: no-mortgage
+    type: unanswerable
+    q: What interest rate is on the mortgage for Cedar Ridge?
+  - id: no-solar
+    type: unanswerable
+    q: Do we have solar panels on any building?
+  - id: no-laundry-price
+    type: unanswerable
+    q: How much does a load of laundry cost in the shared machines?
+
+  # === Role checks (2): staff never see manager-only documents ============
+  - id: staff-no-rates
+    type: access
+    q: What does Bright Line Electric charge after hours?
+    as: staff.maple@example.com
+    forbid: [Vendor rates and contracts]
+  - id: staff-no-lockbox-code
+    type: access
+    q: When does the vendor lockbox code change?
+    as: staff.riverside@example.com
+    property: Riverside Townhomes
+    forbid: [Riverside vendor key access]

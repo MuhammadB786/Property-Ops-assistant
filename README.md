@@ -1,5 +1,7 @@
 # Property ops assistant
 
+[![Retrieval score](https://github.com/MuhammadB786/property-ops-assistant/actions/workflows/retrieval.yml/badge.svg)](https://github.com/MuhammadB786/property-ops-assistant/actions/workflows/retrieval.yml)
+
 An AI operations assistant for a property management company. Staff upload
 their real policies and procedures, ask questions in Claude Desktop, and get
 answers that cite the exact document, section and page. Tenant maintenance
@@ -17,7 +19,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 1 | Foundation: schema, logins and roles, row-level security, local setup | Done |
 | 2 | Ingestion: PDF and Word upload, page-aware chunking, embeddings, versions | Done |
 | 3 | Hybrid search (`match_chunks`): meaning + keywords, filters, score floor | Done |
-| 4 | Accuracy test set and CI | Not started |
+| 4 | Accuracy test set and CI | Done |
 | 5 | MCP server and cited answers in Claude Desktop | Not started |
 | 6 | Web app | Not started |
 | 7 | Deployment | Not started |
@@ -34,10 +36,11 @@ mcp_server/     MCP server for Claude Desktop (phase 5)
 web/            web app (phase 6)
 n8n/            exported workflows (phase 8)
 seed/           fictional Northstar documents: source text and generated PDF/Word files
-evals/          hand-tested search questions (phase 3); accuracy test set (phase 4)
+evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4)
 deploy/         Docker Compose and Caddy (phase 7)
 docs/           setup guides and design notes
 tests/          extraction, chunking and ingestion tests (uv run pytest)
+.github/        GitHub Actions: the retrieval score on every push
 ```
 
 ## Documents (phase 2)
@@ -60,6 +63,38 @@ can say "not covered" instead of guessing. On 30 hand-tested questions the
 right section is in the top 5 for 29.
 
 How, why, and the numbers: [docs/search.md](docs/search.md).
+
+## Accuracy (phase 4)
+
+55 questions in [`evals/questions.yaml`](evals/questions.yaml), each with
+the section that answers it and the key facts a correct answer must contain:
+direct lookups, answers that need two documents, property-specific rules,
+traps where a retired policy version must not leak in, questions the
+documents don't cover (the search must say "no strong match") and role
+checks. [`scripts/eval_retrieval.py`](scripts/eval_retrieval.py) scores the
+search against them with no AI involved, and GitHub Actions runs it on every
+push against a throwaway Supabase built from this repo.
+
+**Current score: 51 of 55 (93%).** The right section is in the top 5 for 43
+of 44 answerable questions, every outdated-version trap and role check
+passes, and 6 of 8 uncovered questions get "no strong match".
+
+Meaning-only vs keywords-only vs hybrid, same 55 questions, same floor:
+
+| Search | Score (all questions) | Right section in top 5 | Right section first | MRR |
+|---|---|---|---|---|
+| Meaning only (vector) | 52/55 (95%) | 44/44 (100%) | 38/44 (86%) | 0.93 |
+| Keywords only | 50/55 (91%) | 42/44 (95%) | 33/44 (75%) | 0.84 |
+| **Hybrid, keyword weight 0.25 (default)** | 51/55 (93%) | 43/44 (98%) | 38/44 (86%) | 0.92 |
+| Hybrid, keyword weight 0.5 | 51/55 (93%) | 43/44 (98%) | 38/44 (86%) | 0.92 |
+| Hybrid, keyword weight 1.0 | 51/55 (93%) | 43/44 (98%) | 36/44 (82%) | 0.89 |
+
+Plain reading: on these clean, short documents the meaning search alone is
+already as good as hybrid, and slightly better. Hybrid stays because its
+keyword half is what lets exact names through the "no strong match" floor
+("When do we call ClearDry?" scores only 0.79 on meaning), and real company
+files are full of unit numbers, vendor names and form codes. Details and
+the misses: [docs/search.md](docs/search.md#phase-4-test-set-results).
 
 ## Who can see what (phase 1)
 

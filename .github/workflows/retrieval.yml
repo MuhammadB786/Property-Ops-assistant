@@ -1,0 +1,96 @@
+# Retrieval score on every push (phase 4).
+#
+# Builds a throwaway Supabase inside the GitHub runner from this repo alone
+# (migrations, seed, the 17 Northstar documents), so no keys or secrets from
+# the hosted project are needed or stored. Then:
+#   1. unit tests and the 45 database tests (row-level security, search)
+#   2. demo logins + ingest the seed documents with the real gte-small model
+#   3. scripts/eval_retrieval.py scores the 55 questions in evals/questions.yaml
+# The score appears on the run's Summary page. The run fails if the score
+# drops below MIN_SCORE.
+
+name: Retrieval score
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: retrieval-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MIN_SCORE: "0.90"
+  # Throwaway logins on the throwaway database in this runner. Not a secret.
+  DEMO_USER_PASSWORD: ci-demo-password-not-secret
+  HF_HUB_DISABLE_PROGRESS_BARS: "1"
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          # PyTorch is several GB; caching it costs more time than downloading.
+          enable-cache: false
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      # gte-small (about 130 MB) is downloaded from Hugging Face once and
+      # reused by later runs.
+      - name: Cache the gte-small model
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-thenlper-gte-small-v1
+
+      - name: Start a local Supabase (applies migrations and seed.sql)
+        run: >
+          supabase start
+          -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+
+      - name: Database tests (row-level security and search)
+        run: supabase test db
+
+      - name: Point the scripts at the local Supabase
+        run: |
+          supabase status -o json > /tmp/status.json
+          {
+            echo "SUPABASE_URL=$(jq -r .API_URL /tmp/status.json)"
+            echo "SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY /tmp/status.json)"
+            echo "SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY /tmp/status.json)"
+          } >> "$GITHUB_ENV"
+
+      - name: Install Python packages
+        run: uv sync --frozen
+
+      - name: Unit tests
+        run: uv run --frozen pytest -q
+
+      - name: Demo logins and the 17 seed documents
+        run: |
+          uv run --frozen scripts/seed_users.py
+          uv run --frozen scripts/ingest_seed.py
+
+      - name: Retrieval score
+        run: >
+          uv run --frozen scripts/eval_retrieval.py --compare
+          --summary "$GITHUB_STEP_SUMMARY"
+          --json retrieval-results.json
+          --min-score "$MIN_SCORE"
+
+      - name: Keep the per-question results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: retrieval-results
+          path: retrieval-results.json
+          if-no-files-found: ignore

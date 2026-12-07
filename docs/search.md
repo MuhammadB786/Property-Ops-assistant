@@ -33,7 +33,8 @@ wrapper that embeds the question and adds citation labels).
    `weight / (60 + position)` from each list it's in, and the two are added.
    Only positions count, so the two searches don't need comparable scores,
    and a chunk near the top of both lists beats one that tops only one.
-   Keywords get weight 0.5, meaning 1.0 (see tuning below).
+   Keywords get weight 0.25, meaning 1.0 (settled by the phase 4 test set,
+   see below).
 
 4. **Score floor.** If no chunk is a strong match, the function returns no
    rows and the caller says "our documents don't cover this". A strong match
@@ -90,11 +91,9 @@ documents (real gte-small embeddings, logged in as the demo users):
 
 Honest reading: on these 17 short, cleanly written documents, gte-small
 alone is already very good, and keywords mostly add noise from everyday
-words ("tenant", "how many"). That's why keywords get half weight. Hybrid
-is kept because real company files have unit numbers, vendor names, form
-codes and jargon that small embedding models blur, and the phase 4 test set
-(about 50 questions, with more exact-term questions) decides the final
-weights with a proper score.
+words ("tenant", "how many"). Phase 3 gave keywords half weight and left
+the final value to the phase 4 test set (next section), which lowered it
+to 0.25. With 0.25 the hand test reads 29 top 5, 27 first.
 
 ### How the floor was chosen
 
@@ -108,6 +107,110 @@ roughly 0.75 to 0.95, so the gap is narrow; re-check it whenever the
 documents or the model change (`hand_test.py --floor 0.85` tries another
 value without changing the database).
 
+## Phase 4 test set results
+
+[`evals/questions.yaml`](../evals/questions.yaml) holds 55 new questions
+(not the phase 3 ones, so the score isn't measured on the questions the
+search was tuned on):
+
+| Type | Questions | What passing means |
+|---|---|---|
+| Direct lookups | 25 | the right section is in the top 5 (5 of these use exact names: CenterPoint, ClearDry, Northwind, Capitol City Towing, "Rejected") |
+| Two-document answers | 8 | a section from EACH of two documents is in the top 5 |
+| Property-specific rules | 7 | the property's own rule comes back (Maple Court pets, Riverside parking), or the other property's rules stay out |
+| Outdated-version traps | 5 | the 2026 rent policy answers, and no 2024 text ("$10 per day", "$35 fee", "personal check") is in the top 5 |
+| Not covered | 8 | "no strong match" |
+| Role checks | 2 | staff never see a manager-only document |
+
+Each question also lists `key_facts` (for example "$116" for a $1,450 late
+rent). The score script checks they appear in the top 5 chunks' text
+(59 of 61 do); phase 7 checks Claude's written answers against the same
+facts.
+
+Run it:
+
+```powershell
+uv run scripts/eval_retrieval.py             # the score, failures listed
+uv run scripts/eval_retrieval.py -v          # every question
+uv run scripts/eval_retrieval.py --compare   # the table below
+```
+
+### Score with the database defaults: 51 of 55 (93%)
+
+| Type | Pass |
+|---|---|
+| Direct lookups | 24/25 |
+| Two-document answers | 7/8 |
+| Property-specific rules | 7/7 |
+| Outdated-version traps | 5/5 |
+| Not covered | 6/8 |
+| Role checks | 2/2 |
+
+The four misses:
+
+- **"Can a tenant list their apartment on Airbnb?"** The meaning search puts
+  the lease's subletting clause first, but that clause shares no words with
+  the question ("home-sharing", not "Airbnb"), while many chunks share
+  "tenant" and "list". Any keyword weight pushes it out of the top 5.
+  Meaning-only gets it.
+- **"Locked out after hours: what do we charge, and what does the locksmith
+  charge us?"** The handbook's $75 fee comes first; the vendor rate table
+  ($85 per lockout) doesn't make the top 5 in meaning or hybrid search, only
+  keywords-only. Phase 5 can ask the search twice for two-part questions.
+- **"How many vacation days do maintenance techs get?"** (0.855) and **"Can
+  tenants pay rent in Bitcoin?"** (0.874) are near-topic: they sound like
+  maintenance and rent questions. Same lesson as phase 3's referral bonus:
+  a similarity floor can't catch these, the phase 5 instructions and
+  `verify_answer` must.
+
+### Settling the keyword weight
+
+Same 55 questions, same floor, only the merge changes:
+
+| Search | Score (all questions) | Right section in top 5 | Right section first | MRR |
+|---|---|---|---|---|
+| Meaning only (vector) | 52/55 (95%) | 44/44 (100%) | 38/44 (86%) | 0.93 |
+| Keywords only | 50/55 (91%) | 42/44 (95%) | 33/44 (75%) | 0.84 |
+| Hybrid, keyword weight 0.25 | 51/55 (93%) | 43/44 (98%) | 38/44 (86%) | 0.92 |
+| Hybrid, keyword weight 0.5 | 51/55 (93%) | 43/44 (98%) | 38/44 (86%) | 0.92 |
+| Hybrid, keyword weight 0.75 | 51/55 (93%) | 43/44 (98%) | 38/44 (86%) | 0.92 |
+| Hybrid, keyword weight 1.0 | 51/55 (93%) | 43/44 (98%) | 36/44 (82%) | 0.89 |
+
+MRR (mean reciprocal rank) scores 1 for first place, 1/2 for second and so
+on, averaged; 1.0 would mean the right section is always first.
+
+On the phase 3 hand tests, 0.25 gets 27 first places, 0.5 gets 26 and 1.0
+gets 25. Decision: **keyword weight 0.25**
+(migration `20261208000100_keyword_weight.sql`). Why not 0, since meaning
+only scores a question higher?
+
+- The keyword search also powers the floor's "every word matches" rule.
+  "When do we call ClearDry?" has a meaning score of just 0.791, below the
+  0.84 floor; it passes only because a chunk contains every word. Without
+  keyword search, the assistant would say "not covered" for exact names
+  gte-small doesn't know.
+- Hybrid helps where words are specific: "new HVAC vendor at Riverside"
+  and "a dog and a cat at Maple Court" move from second to first place with
+  keywords on (and "Is no hot water urgent?" too, at weight 0.5).
+- The one-question gap is the Airbnb case above, and real files (unit
+  numbers, vendor names, form codes) lean toward keywords more than these
+  clean fictional ones.
+
+Also tried, and rejected as overfitting: shrinking `candidate_count` to 5
+lifts the test set to 40 first places but drops the hand tests to 25. The
+floor stays at 0.84: 0.85 changes nothing, 0.86 catches the vacation-day
+question but loses two answerable ones.
+
+### Continuous integration
+
+`.github/workflows/retrieval.yml` runs on every push. It starts a local
+Supabase inside the GitHub runner from the repo's migrations and seed, runs
+the unit and database tests, creates the demo logins, loads the 17 seed
+documents with the real gte-small model (cached between runs), and runs
+`eval_retrieval.py --compare`. The score and the comparison table appear on
+the run's Summary page; the run fails if the score drops below 90%. No
+secrets: it never touches the hosted project.
+
 ## Knobs (all optional parameters of `match_chunks`)
 
 | Parameter | Default | What it does |
@@ -115,7 +218,7 @@ value without changing the database).
 | `match_count` | 8 | rows returned (max 50) |
 | `filter_property_id` | none | that property + company-wide documents only |
 | `min_similarity` | 0.84 | score floor; 0 turns it off |
-| `keyword_weight` | 0.5 | keyword list's say in the merge |
+| `keyword_weight` | 0.25 | keyword list's say in the merge (was 0.5 in phase 3) |
 | `semantic_weight` | 1.0 | meaning list's say in the merge |
 | `rrf_k` | 60 | RRF smoothing; standard value from the RRF paper |
 | `candidate_count` | 40 | how far down each list counts |
