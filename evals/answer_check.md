@@ -39,4 +39,4 @@ For every answer, also check:
 
 | Date | Login | Passed | Notes |
 |---|---|---|---|
-| | | /12 | |
+| 2026-12-06 | admin (1-10, 12), staff.riverside (11) | 9/12 | Q1-10 asked in one chat. Q5 failed: used the company 60 lb limit and two pets, not Maple Court's 35 lb and one pet (Claude didn't pass the property; fixed by detecting it in the server). Q8 answered "No" from the closed list of payment methods, noting Bitcoin isn't named: reasonable, but not "not covered". Q12 showed vendor rates, so it ran as admin, not staff.maple: the role check wasn't really tested. |

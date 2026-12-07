@@ -88,6 +88,14 @@ class Library:
                     "message": f"No single property matches '{property_name}' for this login.",
                     "properties_this_login_can_see": names,
                 }
+        else:
+            # Claude doesn't always pass the property, even when the question
+            # names it ("A Maple Court tenant wants a dog..."). Without the
+            # filter the company-wide rule can outrank the stricter property
+            # rule, so detect the name here.
+            found = property_in_question(question, client.table("properties").select("id, name").execute().data)
+            if found:
+                property_id, property_name = found["id"], found["name"]
 
         result = search(client, question, self.embedder, property_id=property_id, match_count=max_results)
         if not result.strong:
@@ -104,6 +112,7 @@ class Library:
             }
 
         results = [self._remember_hit(h) for h in result.hits]
+        local_docs = sorted({h.document_title for h in result.hits if h.property_name})
         candidates = words_not_in(question, [h.section_path + " " + h.content for h in result.hits])
         missing = [w for w in candidates if not self._library_mentions(client, w)]
         if missing:
@@ -119,6 +128,12 @@ class Library:
                 "actually answers the question, say our documents don't cover it."
             ),
         }
+        if local_docs:
+            answer["property_rule"] = (
+                f"Some results come from property-specific documents ({', '.join(local_docs)}). Where they "
+                "differ from a company-wide document (limits, fees, counts), the property document wins: "
+                "answer with its numbers and say the company-wide rule doesn't apply there."
+            )
         if missing:
             answer["words_not_in_any_document"] = missing
             answer["coverage_warning"] = (
@@ -277,6 +292,23 @@ class Library:
                 }) + "\n")
         except OSError as exc:  # never fail a search because of the log
             log.warning("Could not write %s: %s", GAP_LOG, exc)
+
+
+GENERIC_PROPERTY_WORDS = {"apartments", "apartment", "townhomes", "townhouses", "homes", "condos",
+                          "the", "at", "of", "building", "residences", "lofts"}
+
+
+def property_in_question(question: str, properties: list[dict]) -> dict | None:
+    """The one property the question names, by full name or by its
+    distinctive part ("Maple Court" for "Maple Court Apartments")."""
+    q = " " + re.sub(r"[^a-z0-9]+", " ", question.lower()) + " "
+    hits = []
+    for p in properties:
+        words = re.sub(r"[^a-z0-9]+", " ", p["name"].lower()).split()
+        core = [w for w in words if w not in GENERIC_PROPERTY_WORDS]
+        if f" {' '.join(words)} " in q or (core and f" {' '.join(core)} " in q):
+            hits.append(p)
+    return hits[0] if len(hits) == 1 else None
 
 
 def _stem(word: str) -> str:
