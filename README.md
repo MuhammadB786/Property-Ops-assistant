@@ -21,7 +21,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 3 | Hybrid search (`match_chunks`): meaning + keywords, filters, score floor | Done |
 | 4 | Accuracy test set and CI | Done |
 | 5 | MCP server and cited answers in Claude Desktop | Done |
-| 6 | Web app | Not started |
+| 6 | Web app: login, upload, document library, search, approval queue | Done |
 | 7 | Deployment | Not started |
 | 8 | Work orders and n8n | Not started |
 | 9 | Hardening and write-up | Not started |
@@ -31,9 +31,9 @@ All data in this repo is fictional ("Northstar Property Management").
 ```
 supabase/       migrations, seed data, row-level security tests
 scripts/        demo-user setup and the RLS check against a real project
-backend/        ingestion (phase 2) and search (phase 3); FastAPI endpoints (phases 6, 8)
+backend/        ingestion (phase 2), search (phase 3), the web app's FastAPI API (phase 6)
 mcp_server/     MCP server for Claude Desktop: search, whole documents, answer checks (phase 5)
-web/            web app (phase 6)
+web/            Next.js web app: login, search, library, upload, approvals (phase 6)
 n8n/            exported workflows (phase 8)
 seed/           fictional Northstar documents: source text and generated PDF/Word files
 evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4); answer check (phase 5)
@@ -114,6 +114,22 @@ On the 55 test questions: all 8 that the documents don't cover are caught
 
 Setup in 6 steps and how it works: [docs/mcp.md](docs/mcp.md). By-hand
 answer check: [evals/answer_check.md](evals/answer_check.md).
+
+## Web app (phase 6)
+
+Staff log in, search the policies (each result shows its source id, section,
+page and property), browse the document library with old versions kept, and
+managers upload PDFs and Word files with their details: document type,
+audience, property, effective date and who may read it. A new upload is
+searchable a few seconds later. The approval queue is ready for phase 8's
+work orders.
+
+It is a Next.js static site plus a FastAPI backend. The backend acts as the
+logged-in person, so row-level security decides what each page shows, and
+uploads go through the same phase 1 rule (managers for their own properties,
+admins anywhere).
+
+Run it, and how it works: [web/README.md](web/README.md).
 
 ## Who can see what (phase 1)
 
