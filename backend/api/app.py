@@ -45,7 +45,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from backend.ingest import DocumentMeta, ingest_file
-from backend.ingest.embedding import Embedder
+from backend.ingest.embedding import EdgeEmbedder, Embedder, EmbeddingError, embedder_kind
 from backend.ingest.extract import MIME_TYPES
 from backend.ingest.pipeline import AUDIENCES, BUCKET, DOC_TYPES, ROLES
 from backend.search import search as run_search
@@ -54,7 +54,9 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(REPO_ROOT / ".env")
 log = logging.getLogger("property-ops.api")
 
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB; Supabase's free plan allows 50
+# Supabase's free plan allows 50 MB per file, but a Vercel function accepts at
+# most 4.5 MB per request, so uploads through the hosted API stop at 4 MB.
+MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB") or ("4" if os.environ.get("VERCEL") else "20")) * 1024 * 1024
 ALLOWED_SUFFIXES = sorted(MIME_TYPES)  # .docx .md .pdf .txt
 
 
@@ -91,14 +93,17 @@ class Settings:
 
 settings = Settings()
 
-# Loading gte-small takes a few seconds, so it happens once, at start-up.
-# One upload or search embeds at a time; the model isn't built for parallel calls.
-embedder = Embedder()
+# gte-small. Phase 7 default (EMBEDDER=edge): the Supabase edge function
+# "embed" runs it, called with the person's own token, so this API needs no
+# PyTorch and fits in a Vercel function. EMBEDDER=local loads the model here
+# once (a few seconds); one upload or search embeds at a time then, because
+# the model isn't built for parallel calls.
+embedder = Embedder() if embedder_kind() == "local" else None
 embed_lock = threading.Lock()
 
 
 class LockedEmbedder:
-    """The shared model, one caller at a time."""
+    """The shared local model, one caller at a time."""
 
     def count_tokens(self, text: str) -> int:
         with embed_lock:
@@ -112,9 +117,15 @@ class LockedEmbedder:
 locked_embedder = LockedEmbedder()
 
 
+def embedder_for(caller: "Caller"):
+    if embedder is not None:
+        return locked_embedder
+    return EdgeEmbedder(settings.url, settings.publishable_key, caller.token)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    if setting("API_SKIP_MODEL_WARMUP") != "1":
+    if embedder is not None and setting("API_SKIP_MODEL_WARMUP") != "1":
         log.info("Loading gte-small...")
         locked_embedder.embed(["warm up"])
     yield
@@ -353,9 +364,13 @@ def upload_document(
         path = Path(tmp) / name
         path.write_bytes(data)
         try:
-            result = ingest_file(secret_client(), path, meta, locked_embedder, uploaded_by=caller.user_id)
+            result = ingest_file(
+                secret_client(), path, meta, embedder_for(caller), uploaded_by=caller.user_id
+            )
         except ValueError as exc:  # e.g. "no text found in the file"
             raise HTTPException(400, str(exc).replace(tmp, "")) from None
+        except EmbeddingError as exc:
+            raise HTTPException(503, f"Couldn't embed the file: {exc}") from None
     return asdict(result)
 
 
@@ -368,9 +383,12 @@ def search(
 ) -> dict:
     """Hybrid search (phase 3) over the documents this person may read.
     No results means "no strong match": the documents don't cover it."""
-    result = run_search(
-        caller.client, q.strip(), locked_embedder, property_id=property_id or None, match_count=limit
-    )
+    try:
+        result = run_search(
+            caller.client, q.strip(), embedder_for(caller), property_id=property_id or None, match_count=limit
+        )
+    except EmbeddingError as exc:
+        raise HTTPException(503, f"Search is unavailable: {exc}") from None
     return {
         "question": result.question,
         "strong": result.strong,

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root
 
 from supabase import create_client  # noqa: E402
 
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from backend.search import find_property_id, search  # noqa: E402
 from settings import require  # noqa: E402
 
@@ -68,7 +68,7 @@ def main() -> None:
     if args.rrf_k is not None:
         tuning["rrf_k"] = args.rrf_k
 
-    embedder = Embedder()
+    embedder = get_embedder()
     vectors = embedder.embed([c["q"] for c in cases])
 
     passed = 0

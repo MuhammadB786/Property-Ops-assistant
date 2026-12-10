@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root (ba
 
 from supabase import create_client  # noqa: E402
 
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from backend.search import find_property_id, search  # noqa: E402
 from settings import require  # noqa: E402
 
@@ -48,7 +48,7 @@ def main() -> None:
             sys.exit(f"No single property matching '{args.property}' that {args.email} can see.")
 
     result = search(
-        client, args.question, Embedder(), property_id=property_id,
+        client, args.question, get_embedder(), property_id=property_id,
         match_count=args.top, min_similarity=0 if args.no_floor else None,
     )
     print(f"Q: {args.question}   (as {args.email}{', ' + args.property if args.property else ''})\n")

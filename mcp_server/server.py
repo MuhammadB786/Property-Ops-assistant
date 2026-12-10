@@ -61,14 +61,14 @@ _ready = threading.Event()
 
 
 def _start() -> None:
-    """Log in and load gte-small in the background, so Claude Desktop sees
+    """Log in and check gte-small answers, in the background, so Claude Desktop sees
     the server start at once. The first tool call waits for this."""
     global _library, _library_error, _work_orders
     try:
         library = Library(StaffLogin())
         library.login.client()
         _work_orders = WorkOrderTools(library.login)
-        library.embedder.embed(["warm up"])  # loads the model (a few seconds)
+        library.embedder.embed(["warm up"])  # checks the embed function answers (or loads the local model)
         _library = library
         log.info("Ready")
     except SetupError as exc:

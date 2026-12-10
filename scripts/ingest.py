@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/ (settings.p
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root (backend/)
 
 from backend.ingest import DocumentMeta, ingest_file, prepare  # noqa: E402
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from backend.ingest.pipeline import AUDIENCES, DOC_TYPES, ROLES  # noqa: E402
 
 
@@ -82,7 +82,7 @@ def main() -> None:
         min_role=args.min_role,
         effective_date=args.effective_date,
     )
-    embedder = Embedder()
+    embedder = get_embedder()
 
     client = None
     if not args.dry_run:

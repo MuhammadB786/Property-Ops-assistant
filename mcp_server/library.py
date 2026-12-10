@@ -15,7 +15,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from backend.ingest.embedding import Embedder
+from backend.ingest.embedding import get_embedder
 from backend.search import Hit, find_property_id, search
 
 from .staff_login import REPO_ROOT, StaffLogin
@@ -63,9 +63,11 @@ class Library:
     """One per server process. Remembers what it has shown Claude, so
     verify_answer can tell a real citation from an invented one."""
 
-    def __init__(self, login: StaffLogin, embedder: Embedder | None = None) -> None:
+    def __init__(self, login: StaffLogin, embedder=None) -> None:
         self.login = login
-        self.embedder = embedder or Embedder()
+        # Phase 7: gte-small runs in the Supabase edge function "embed" (no
+        # PyTorch), called as this login. EMBEDDER=local runs it here instead.
+        self.embedder = embedder or get_embedder(bearer=login.access_token, apikey=login.key)
         self.retrieved: dict[str, Source] = {}
         self._lock = threading.Lock()
 

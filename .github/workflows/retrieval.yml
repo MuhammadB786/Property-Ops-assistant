@@ -11,6 +11,11 @@
 #   6. work orders (phase 8): tenant request -> pending work order + approval
 #      email, email approve link, approval queue rules, morning digest, and the
 #      MCP work-order tools
+#   7. phase 7 (hosting): the seed documents are embedded with sentence-
+#      transformers (PyTorch), like on the hosted project; questions are then
+#      embedded by the Supabase edge function "embed". The parity check and a
+#      second retrieval score prove the two agree. The MCP server runs on the
+#      edge function too.
 # A second job checks that the web app (web/) passes lint and builds.
 # The score appears on the run's Summary page. The run fails if the score
 # drops below MIN_SCORE.
@@ -63,7 +68,7 @@ jobs:
       - name: Start a local Supabase (applies migrations and seed.sql)
         run: >
           supabase start
-          -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,mailpit,postgres-meta
+          -x studio,imgproxy,realtime,logflare,vector,supavisor,mailpit,postgres-meta
 
       - name: Database tests (row-level security, search, work orders)
         run: supabase test db
@@ -77,23 +82,56 @@ jobs:
             echo "SUPABASE_SECRET_KEY=$(jq -r .SECRET_KEY /tmp/status.json)"
           } >> "$GITHUB_ENV"
 
-      - name: Install Python packages
-        run: uv sync --frozen
+      - name: Install Python packages (with PyTorch, for the local comparison)
+        run: uv sync --frozen --group local
 
       - name: Unit tests
         run: uv run --frozen pytest -q
 
       - name: Demo logins, the 17 seed documents, units, tenants and sample work orders
+        env:
+          EMBEDDER: local
         run: |
           uv run --frozen scripts/seed_users.py
           uv run --frozen scripts/ingest_seed.py
           uv run --frozen scripts/seed_work_orders.py
 
-      - name: Retrieval score
+      - name: Retrieval score (questions embedded locally with PyTorch)
+        env:
+          EMBEDDER: local
         run: >
           uv run --frozen scripts/eval_retrieval.py --compare
           --summary "$GITHUB_STEP_SUMMARY"
           --json retrieval-results.json
+          --min-score "$MIN_SCORE"
+
+      - name: Serve the embed edge function (Supabase's built-in gte-small)
+        run: |
+          # supabase start may already serve supabase/functions; if not, serve them.
+          code() { curl -s -o /dev/null -w '%{http_code}' -X POST "$SUPABASE_URL/functions/v1/embed" \
+                     -H 'Content-Type: application/json' -d '{"texts":["hi"]}'; }
+          for i in $(seq 1 15); do [ "$(code)" = "401" ] && break; sleep 2; done
+          if [ "$(code)" != "401" ]; then
+            nohup supabase functions serve > /tmp/functions.log 2>&1 &
+            for i in $(seq 1 60); do [ "$(code)" = "401" ] && break; sleep 2; done
+          fi
+          echo "Without a login the function answers $(code) (must be 401)"
+          test "$(code)" = "401"
+          # First real call downloads the model into the edge runtime.
+          curl -sf -X POST "$SUPABASE_URL/functions/v1/embed" -H 'Content-Type: application/json' \
+            -H "apikey: $SUPABASE_SECRET_KEY" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" \
+            -d '{"texts":["pipe burst in unit 4"]}' --max-time 300 | head -c 200; echo
+
+      - name: Edge embeddings match the stored vectors
+        run: uv run --frozen scripts/check_embedding_parity.py --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Retrieval score (questions embedded by the edge function, as in production)
+        env:
+          EMBEDDER: edge
+        run: >
+          uv run --frozen scripts/eval_retrieval.py
+          --summary "$GITHUB_STEP_SUMMARY"
+          --json retrieval-results-edge.json
           --min-score "$MIN_SCORE"
 
       - name: MCP server end to end (starts it like Claude Desktop and calls each tool)
@@ -117,7 +155,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: retrieval-results
-          path: retrieval-results.json
+          path: retrieval-results*.json
           if-no-files-found: ignore
 
   web:
