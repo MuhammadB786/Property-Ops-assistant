@@ -130,3 +130,7 @@ tests/test_api_db.py         API tests against a real (local) Supabase
 - Dark mode follows the computer's setting until someone picks Light or Dark in the user menu.
 - `node scripts/screenshots.mjs <folder>` takes screenshots of every screen (desktop and phone, light and dark) from the built site in `out/`, with made-up data from `scripts/demo-fixtures.mjs`, so it needs no backend. It uses Playwright.
 - The design and its review are in `docs/superpowers/specs/2026-12-10-web-redesign-*.md`; the CEO demo steps are in `docs/demo-script.md`.
+
+## One-click demo logins
+
+Set `WEB_DEMO_PASSWORD` (the shared password of the demo accounts) when building, for example as an environment variable on the Vercel web project. The login page then shows "Enter as Admin / Manager / Staff" buttons, and `/?demo=admin` (or `manager`, `staff`) signs in straight away. The password ends up in the public site, so use it only on a demo deployment with demo data. Leave it unset for a real deployment.

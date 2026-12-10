@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
     // Where the FastAPI backend runs. Empty = same address as the web app
     // (phase 7, behind Caddy).
     NEXT_PUBLIC_API_URL: process.env.WEB_API_URL ?? "http://localhost:8000",
+    // Optional: the shared password of the demo logins. When set, the login
+    // page shows one-click "Enter as Admin / Manager / Staff" buttons and
+    // /?demo=admin signs in straight away. It ends up in the public site, so
+    // only set it for a demo deployment with demo data.
+    NEXT_PUBLIC_DEMO_PASSWORD: process.env.WEB_DEMO_PASSWORD ?? "",
   },
   turbopack: {
     rules: {

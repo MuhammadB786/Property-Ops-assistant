@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowRight, Loader2 } from "lucide-react";
 import { configMissing, supabase } from "@/lib/supabase";
 import { BRAND } from "@/lib/brand";
 import { Logo } from "@/components/Logo";
+import { cn } from "@/lib/cn";
+import { DEMO_LOGINS, demoEnabled, demoFromUrl, signInDemo, type DemoKey } from "@/lib/demo";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/field";
 import { Notice } from "@/components/ui/states";
@@ -17,10 +19,32 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [demoBusy, setDemoBusy] = useState<DemoKey | null>(null);
+
+  async function enterDemo(key: DemoKey) {
+    setDemoBusy(key);
+    setError(null);
+    const problem = await signInDemo(key);
+    if (problem) {
+      setError(problem);
+      setDemoBusy(null);
+      return;
+    }
+    router.replace("/search/");
+  }
+
   useEffect(() => {
+    // A demo link (?demo=admin) signs in straight away, even over another login.
+    const demo = demoFromUrl();
+    if (demo) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      enterDemo(demo);
+      return;
+    }
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) router.replace("/search/");
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   async function submit(e: React.FormEvent) {
@@ -42,14 +66,47 @@ export default function LoginPage() {
         <Logo />
         <div className="flex flex-1 items-center justify-center py-14">
           <form onSubmit={submit} className="w-full max-w-[22rem] animate-rise">
-            <h1 className="text-xl font-medium tracking-[-0.015em]">Log in to {BRAND.name}</h1>
-            <p className="mt-1.5 text-base text-muted">Use your company staff account.</p>
+            <h1 className="text-xl font-medium tracking-[-0.015em]">{demoEnabled ? `Welcome to ${BRAND.name}` : `Log in to ${BRAND.name}`}</h1>
+            <p className="mt-1.5 text-base text-muted">{demoEnabled ? "Pick a demo login to look around. No password needed." : "Use your company staff account."}</p>
+            {demoEnabled && (
+              <div className="mt-7 space-y-2">
+                {DEMO_LOGINS.map((d, i) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => enterDemo(d.key)}
+                    disabled={demoBusy !== null}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-panel px-4 py-3 text-left disabled:opacity-60",
+                      i === 0 ? "bg-primary text-primary-ink hover:bg-primary-hover" : "bg-raised text-ink shadow-raised hover:bg-sunken",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base font-medium">Enter as {d.label}</span>
+                      <span className={cn("block text-sm", i === 0 ? "text-primary-ink/70" : "text-muted")}>{d.note}</span>
+                    </span>
+                    {demoBusy === d.key ? (
+                      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+                    ) : (
+                      <ArrowRight className="h-4 w-4 opacity-70" aria-hidden />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {demoEnabled && (
+              <div className="mt-8 flex items-center gap-3 text-xs text-muted">
+                <span className="h-px flex-1 bg-line" />
+                or log in with email
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            )}
             {configMissing && (
               <Notice tone="urgent" icon={<AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />} className="mt-6">
                 The web app can&apos;t find SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the .env file. See web/README.md.
               </Notice>
             )}
-            <label className="mt-7 block">
+            <label className={cn("block", demoEnabled ? "mt-5" : "mt-7")}>
               <Label>Email</Label>
               <Input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
@@ -63,7 +120,7 @@ export default function LoginPage() {
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={busy} className="mt-6 w-full">
+            <Button type="submit" variant={demoEnabled ? "secondary" : "primary"} disabled={busy} className="mt-6 w-full">
               {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />}
               {busy ? "Logging in…" : "Log in"}
             </Button>
