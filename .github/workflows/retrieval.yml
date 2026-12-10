@@ -135,5 +135,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - name: Unit tests (answer quotes, version history)
+        run: npm test
       - name: Build the static site
         run: npm run build
