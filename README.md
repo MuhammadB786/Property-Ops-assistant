@@ -22,7 +22,7 @@ All data in this repo is fictional ("Northstar Property Management").
 | 4 | Accuracy test set and CI | Done |
 | 5 | MCP server and cited answers in Claude Desktop | Done |
 | 6 | Web app: login, upload, document library, search, approval queue | Done |
-| 7 | Deployment | Not started |
+| 7 | Hosting, free: web app and API on Vercel, embeddings in a Supabase Edge Function | Built, waiting on secret keys in Vercel |
 | 8 | Work orders and n8n: tenant form, urgency rules, approval email and queue, morning digest | Built, testing on laptop |
 | 9 | Hardening and write-up | Not started |
 
@@ -37,7 +37,7 @@ web/            Next.js web app: login, search, library, upload, approvals (phas
 n8n/            exported workflows: tenant request form, morning digest (phase 8)
 seed/           fictional Northstar documents: source text and generated PDF/Word files
 evals/          hand-tested search questions (phase 3); 55-question accuracy test set (phase 4); answer check (phase 5)
-deploy/         Docker Compose and Caddy (phase 7)
+deploy/         how the app is hosted for free on Vercel + Supabase (phase 7)
 docs/           setup guides and design notes
 tests/          extraction, chunking and ingestion tests (uv run pytest)
 .github/        GitHub Actions: the retrieval score on every push
@@ -49,9 +49,17 @@ Staff add PDFs, Word files, Markdown or text. Each file is split into chunks
 by section (not by character count), each chunk keeps its heading path and
 page numbers, and a new file with the same title becomes the next version and
 retires the old one. Scanned PDFs are flagged "needs OCR". Embeddings come
-from gte-small running on your own computer, so ingestion is free.
+from gte-small, which Supabase runs for free in an Edge Function (phase 7;
+before that it ran on your own computer with PyTorch, giving identical
+vectors).
 
 How and why: [docs/ingestion.md](docs/ingestion.md).
+
+## Hosting (phase 7)
+
+The web app and its API run on Vercel's free plan, and gte-small runs in a
+Supabase Edge Function, so there's no server to look after and no PyTorch
+anywhere in production. How, limits, and settings: [deploy/README.md](deploy/README.md).
 
 ## Search (phase 3)
 

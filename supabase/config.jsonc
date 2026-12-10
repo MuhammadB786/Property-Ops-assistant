@@ -465,6 +465,14 @@
     // },
   },
 
+  // Phase 7: the embed function checks the caller itself (a login's token or
+  // the secret key), because the new sb_ API keys aren't JWTs.
+  "functions": {
+    "embed": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

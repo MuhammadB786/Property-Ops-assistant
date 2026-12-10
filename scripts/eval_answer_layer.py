@@ -30,14 +30,14 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from mcp_server.library import Library  # noqa: E402
 from mcp_server.staff_login import StaffLogin  # noqa: E402
 
 ANSWERABLE = {"lookup", "two_doc", "property", "outdated"}
 
 
-def library_for(email: str, embedder: Embedder, cache: dict) -> Library:
+def library_for(email: str, embedder, cache: dict) -> Library:
     if email not in cache:
         os.environ["MCP_LOGIN_EMAIL"] = email
         os.environ["MCP_LOGIN_PASSWORD"] = ""  # demo logins use DEMO_USER_PASSWORD
@@ -59,7 +59,7 @@ def main() -> None:
     args = parser.parse_args()
 
     questions = yaml.safe_load((ROOT / "evals" / "questions.yaml").read_text(encoding="utf-8"))["questions"]
-    embedder, cache = Embedder(), {}
+    embedder, cache = get_embedder(), {}
     caught = uncovered = false_alarms = answerable = 0
     good_pass = good_total = bad_fail = bad_total = 0
     failures = []
