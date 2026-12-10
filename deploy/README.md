@@ -4,8 +4,8 @@ The whole app runs on free plans, with no server of our own:
 
 | Part | Where | Free plan limits that matter |
 |---|---|---|
-| Web app (`web/`, static Next.js) | Vercel project `fuze-property-ops` | Hobby plan: personal, non-commercial use |
-| Web API (`backend/api`, FastAPI) | Vercel project `fuze-property-ops-api`, one Python function | 4.5 MB per request, so uploads stop at 4 MB; 60 s per request |
+| Web app (`web/`, static Next.js) | Vercel web project (https://corbel-property-ops.vercel.app) | Hobby plan: personal, non-commercial use |
+| Web API (`backend/api`, FastAPI) | Vercel API project, one Python function | 4.5 MB per request, so uploads stop at 4 MB; 60 s per request |
 | gte-small embeddings | Supabase Edge Function `embed` (Supabase's built-in gte-small) | 2 s CPU per call (the client sends 4 texts at a time), 500,000 calls a month |
 | Database, logins, files | Supabase (unchanged) | 500 MB database, 1 GB files; pauses after 7 days without use |
 | MCP server | Claude Desktop on your laptop, now without PyTorch | |
@@ -13,7 +13,7 @@ The whole app runs on free plans, with no server of our own:
 
 Addresses:
 
-- Web app: https://fuze-property-ops.vercel.app
+- Web app: https://corbel-property-ops.vercel.app
 - API: https://fuze-property-ops-api.vercel.app (health check: `/api/health`)
 
 ## Why the vectors still match

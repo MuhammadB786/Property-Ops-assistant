@@ -1,7 +1,7 @@
 # Web app redesign: editorial direction (design)
 
 ## Why
-Mustafa is showing the web app to Fuze Real Estate's CEO. It has to look like a premium, finished product. The redesign is visual and UX only: every feature, API call and Supabase RLS behaviour stays exactly as it is.
+Mustafa is showing the web app to a property management CEO. It has to look like a premium, finished product. The redesign is visual and UX only: every feature, API call and Supabase RLS behaviour stays exactly as it is.
 
 ## Goals
 - A premium look that feels like real estate, not a generic dashboard.
@@ -28,7 +28,7 @@ Mustafa is showing the web app to Fuze Real Estate's CEO. It has to look like a 
 - Components in `src/components/ui/` in the shadcn/ui style (plain React plus Tailwind, `cn()` helper, variants), no new UI runtime: Button, Input, Select, Badge, Card, Skeleton, Dialog (native `<dialog>`), Tabs, Toast, EmptyState, ErrorState. Icons from `lucide-react`.
 
 ## Screens
-- **Sign-in**: split screen; left is estate-green with the Fuze wordmark in Newsreader and the value line "Every answer, with the page it came from."; right is the form. Config-missing warning kept.
+- **Sign-in**: split screen; left is estate-green with the wordmark in Newsreader and the value line "Every answer, with the page it came from."; right is the form. Config-missing warning kept.
 - **App shell**: estate-green sidebar (Ask, Documents, Work orders with a pending count), user menu at the bottom (name, role, properties, theme toggle, log out). Under 768 px: a top bar with a menu button that opens the sidebar as a sheet. A skip-to-content link.
 - **Ask** (`/search/`): property picker in the header ("Answering for ..."). Empty state shows suggested questions. After asking: the question in serif italic; a confidence line (Strong match when the best similarity is at least 0.88 or all words match, otherwise Partial match); the answer as up to 3 quoted sentences picked from the top hits (sentences that share the most question words), each with a numbered footnote; and a Sources margin listing every hit as a footnote. Clicking a footnote number selects that source, scrolls the margin to it and shows its full section text with the quoted sentence highlighted, plus "Open the file". On phones the sources sit below the answer. "No strong match" state explains what that means. Loading uses skeleton lines. Previous questions in the session stay above, as a simple thread.
 - **Documents** (`/library/`): search box, scope filter, "Show old versions" toggle; table with type, scope badge (Company-wide or the property), who can read it (role badge), effective date, status. Rows with older versions show a "v2 · history" control that expands the older versions (from the existing `include_old` call). "Upload" opens the upload form in a dialog for managers and admins. Skeleton rows while loading; empty and error states.
