@@ -13,7 +13,7 @@
 ## Global Constraints
 - `output: "export"` and `trailingSlash: true` stay. No new paid services; no backend changes.
 - Every existing fetch in `src/lib/api.ts` keeps its path, method, params and body.
-- Brand text comes from one constant `BRAND` in `src/lib/brand.ts` ("Fuze Real Estate").
+- Brand text comes from one constant `BRAND` in `src/lib/brand.ts` (the company name, now "Corbel").
 - Motion 150 / 200 / 250 ms, none under `prefers-reduced-motion: reduce`.
 - Brass text colour `#7A5A22` (light), `#D2B072` (dark). Input borders `#858D87` or darker.
 - `npm run lint`, `npm run build` and `npm test` pass.

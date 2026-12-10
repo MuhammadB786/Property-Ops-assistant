@@ -37,7 +37,7 @@ browser ──login──▶ Supabase Auth (publishable key)
   and admins approve, reject (with a reason), assign and complete; staff
   see the queue. It refreshes every 30 seconds. See docs/work-orders.md.
 - The web app is a **static site** (`npm run build` writes plain files to
-  `web/out/`), so in phase 7 Caddy can serve it with no Node server.
+  `web/out/`), so Vercel serves it as plain files with no Node server.
 
 The web app reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the
 repo's main `.env`. It never sees the secret key; only the API does.

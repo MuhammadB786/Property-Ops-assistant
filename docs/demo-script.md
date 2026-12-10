@@ -1,6 +1,6 @@
 # Corbel: CEO demo script (about 6 minutes)
 
-**Before you start:** open the live site (https://fuze-property-ops.vercel.app) or run the app on your laptop (see `web/README.md`). Log in once as `manager.maple@example.com` to check it works, then log out. Make the browser window full screen. Pick light or dark in the user menu (bottom of the sidebar); light reads best on a projector.
+**Before you start:** open the live site (https://corbel-property-ops.vercel.app) or run the app on your laptop (see `web/README.md`). Log in once as `manager.maple@example.com` to check it works, then log out. Make the browser window full screen. Pick light or dark in the user menu (bottom of the sidebar); light reads best on a projector.
 
 ## 1. Sign in (30 seconds)
 Open Corbel. Point to the headline on the right, "Every answer, backed by the page it came from," and the picture under it: an answer next to the page it was quoted from.

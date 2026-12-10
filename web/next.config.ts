@@ -12,14 +12,14 @@ try {
 
 const nextConfig: NextConfig = {
   // A static site: `npm run build` writes plain HTML/JS files to out/,
-  // which Caddy can serve in phase 7. No Node server needed in production.
+  // which Vercel serves as plain files. No Node server needed in production.
   output: "export",
   trailingSlash: true,
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_URL ?? "",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
     // Where the FastAPI backend runs. Empty = same address as the web app
-    // (phase 7, behind Caddy).
+    // (only when the API is served from the same domain).
     NEXT_PUBLIC_API_URL: process.env.WEB_API_URL ?? "http://localhost:8000",
     // Optional: the shared password of the demo logins. When set, the login
     // page shows one-click "Enter as Admin / Manager / Staff" buttons and

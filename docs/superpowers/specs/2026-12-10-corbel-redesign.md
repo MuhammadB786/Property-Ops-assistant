@@ -1,6 +1,6 @@
 # Corbel redesign (round 2)
 
-The product is renamed from Fuze to **Corbel**. A corbel is the stone bracket that steps out of a wall and holds the weight above it. The logo is that stepped profile.
+The product is named **Corbel**. A corbel is the stone bracket that steps out of a wall and holds the weight above it. The logo is that stepped profile.
 
 ## Why round 2
 The first redesign was judged too "beginner" for a CEO demo. Mustafa's design plugins were the reference: unslop, impeccable, taste-skill, Emil Kowalski's skills, ponytail, egm and graphify. They flagged three things as the template tells: green on every surface, italic serif in the interface, and too many weights.
