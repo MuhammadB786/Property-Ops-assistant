@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** The numbered citation after a quoted sentence. A real button: it opens the source. */
+/** The numbered citation after a quoted sentence. A real button: it shows that source's page. */
 export function Footnote({ n, label, selected, controls, onSelect }: { n: number; label: string; selected: boolean; controls: string; onSelect: () => void }) {
   return (
     <button
@@ -10,9 +10,9 @@ export function Footnote({ n, label, selected, controls, onSelect }: { n: number
       aria-controls={controls}
       aria-expanded={selected}
       className={cn(
-        "relative -top-[0.45em] ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 align-baseline font-sans text-[0.6875rem] font-bold leading-none text-brass transition-colors duration-150",
-        "before:absolute before:-inset-1 before:content-['']",
-        selected ? "bg-brass text-paper" : "bg-brass-soft hover:bg-brass hover:text-paper",
+        "tnum relative -top-px mx-0.5 inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-[5px] px-1 align-middle font-sans text-[0.6875rem] font-medium leading-none",
+        "before:absolute before:-inset-1.5 before:content-['']",
+        selected ? "bg-brass text-raised" : "bg-brass-soft text-brass hover:bg-brass hover:text-raised",
       )}
     >
       {n}

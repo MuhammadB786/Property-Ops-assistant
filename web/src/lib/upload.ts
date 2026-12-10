@@ -18,7 +18,7 @@ export async function uploadDocument(form: FormData, onProgress: (percent: numbe
       if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.upload.onload = () => onProgress(100);
-    xhr.onerror = () => reject(new ApiError(0, "Can't reach the backend. Is it running? (see web/README.md)"));
+    xhr.onerror = () => reject(new ApiError(0, "Corbel can't reach the server. Check your connection and try again in a moment."));
     xhr.onload = () => {
       let body: unknown = null;
       try {

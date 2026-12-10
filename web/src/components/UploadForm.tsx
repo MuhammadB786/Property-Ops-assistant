@@ -78,7 +78,7 @@ export function UploadForm({ onUploaded, compact = false }: { onUploaded?: (r: U
           className={cn(
             "flex cursor-pointer flex-col items-center justify-center rounded-panel border-[1.5px] border-dashed px-6 text-center transition-colors duration-200",
             compact ? "py-7" : "py-12",
-            dragging ? "border-brass bg-brass-soft" : file ? "border-ok/60 bg-ok-soft/50" : "border-line-strong/60 bg-raised hover:border-line-strong",
+            dragging ? "border-brass bg-brass-soft" : file ? "border-ok-edge/60 bg-ok-soft/40" : "border-line-strong/50 bg-paper/50 hover:border-line-strong hover:bg-paper",
           )}
           onDragOver={(e) => {
             e.preventDefault();
@@ -93,7 +93,7 @@ export function UploadForm({ onUploaded, compact = false }: { onUploaded?: (r: U
           }}
         >
           <input ref={fileInput} type="file" accept={ACCEPT} className="sr-only" aria-label="File" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <span className={cn("grid h-11 w-11 place-items-center rounded-full", file ? "bg-ok-soft text-ok" : "bg-brass-soft text-brass")}>
+          <span className={cn("grid h-10 w-10 place-items-center rounded-[10px] bg-raised shadow-raised", file ? "text-ok" : "text-muted")}>
             {file ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : <FileUp className="h-5 w-5" aria-hidden />}
           </span>
           {file ? (
@@ -196,7 +196,7 @@ function UploadOutcome({ result }: { result: UploadResult }) {
   if (result.status === "duplicate") {
     return (
       <Notice tone="urgent" icon={<CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />} className="mb-6">
-        <p className="font-semibold">Already in the library</p>
+        <p className="font-medium">Already in the library</p>
         <p className="mt-0.5 text-ink">
           This exact file was uploaded before as &ldquo;{result.title}&rdquo; v{result.version}. Nothing was changed.
         </p>
@@ -206,7 +206,7 @@ function UploadOutcome({ result }: { result: UploadResult }) {
   if (result.status === "needs_ocr") {
     return (
       <Notice tone="urgent" icon={<ScanText className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />} className="mb-6">
-        <p className="font-semibold">Saved, but it needs OCR</p>
+        <p className="font-medium">Saved, but it needs OCR</p>
         <p className="mt-0.5 text-ink">
           &ldquo;{result.title}&rdquo; looks like a scan with no text, so it can&apos;t be searched yet. The current version (if any) stays in use.
         </p>
@@ -215,7 +215,7 @@ function UploadOutcome({ result }: { result: UploadResult }) {
   }
   return (
     <Notice tone="ok" icon={<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />} className="mb-6">
-      <p className="font-semibold">
+      <p className="font-medium">
         Added &ldquo;{result.title}&rdquo; v{result.version}
       </p>
       <p className="mt-0.5 text-ink">

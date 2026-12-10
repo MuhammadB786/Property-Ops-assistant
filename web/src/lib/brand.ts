@@ -1,7 +1,7 @@
-// The company name shown in the app. Change it here and everywhere follows.
+// The product name shown in the app. Change it here and everywhere follows.
+// (A corbel is the stone bracket that steps out of a wall and holds the weight above it.)
 export const BRAND = {
-  name: "Fuze Real Estate",
-  short: "Fuze",
+  name: "Corbel",
   product: "Property operations",
-  tagline: "Every answer, with the page it came from.",
+  tagline: "Every answer, backed by the page it came from.",
 } as const;

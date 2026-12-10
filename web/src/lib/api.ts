@@ -27,7 +27,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       headers: { ...(init.headers ?? {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
   } catch {
-    throw new ApiError(0, "Can't reach the backend. Is it running? (see web/README.md)");
+    throw new ApiError(0, "Corbel can't reach the server. Check your connection and try again in a moment.");
   }
   if (!res.ok) {
     let body: unknown = null;

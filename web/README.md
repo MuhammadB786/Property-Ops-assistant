@@ -126,7 +126,7 @@ tests/test_api_db.py         API tests against a real (local) Supabase
 
 ## Design system and screenshots
 
-- Colours, type, spacing, radius, shadows and motion are CSS variables in `src/app/globals.css` (light in `:root`, dark in `.dark`), used through Tailwind classes such as `bg-surface` or `text-brass`. Small components live in `src/components/ui/`. The company name is set once in `src/lib/brand.ts`.
+- Colours, type, spacing, radius, shadows and motion are CSS variables in `src/app/globals.css` (light in `:root`, dark in `.dark`), used through Tailwind classes such as `bg-surface` or `text-brass`. Small components live in `src/components/ui/`. The product name (Corbel) is set once in `src/lib/brand.ts`.
 - Dark mode follows the computer's setting until someone picks Light or Dark in the user menu.
 - `node scripts/screenshots.mjs <folder>` takes screenshots of every screen (desktop and phone, light and dark) from the built site in `out/`, with made-up data from `scripts/demo-fixtures.mjs`, so it needs no backend. It uses Playwright.
 - The design and its review are in `docs/superpowers/specs/2026-12-10-web-redesign-*.md`; the CEO demo steps are in `docs/demo-script.md`.

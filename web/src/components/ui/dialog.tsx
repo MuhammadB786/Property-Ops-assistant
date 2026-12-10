@@ -50,20 +50,20 @@ export function Dialog({
       }}
       aria-labelledby="dialog-title"
       className={cn(
-        "m-auto w-[min(92vw,32rem)] rounded-panel border border-line bg-surface p-0 text-ink shadow-overlay",
+        "m-auto w-[min(92vw,30rem)] rounded-panel bg-raised p-0 text-ink shadow-overlay",
         className,
       )}
     >
       {open && (
-        <div className="p-6">
+        <div className="p-5">
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <h2 id="dialog-title" className="font-serif text-xl leading-tight">
+              <h2 id="dialog-title" className="text-lg font-medium leading-snug tracking-[-0.01em]">
                 {title}
               </h2>
-              {description && <p className="mt-1.5 text-base text-muted">{description}</p>}
+              {description && <p className="mt-1 text-base text-muted">{description}</p>}
             </div>
-            <button onClick={onClose} aria-label="Close" className="-m-1.5 rounded-control p-1.5 text-muted hover:bg-ink/5 hover:text-ink">
+            <button onClick={onClose} aria-label="Close" className="-m-1.5 rounded-control p-1.5 text-faint hover:bg-ink/[0.05] hover:text-ink">
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
