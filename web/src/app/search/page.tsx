@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Building2, CircleHelp, Search as SearchIcon, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Building2, Plus, Search as SearchIcon, TriangleAlert } from "lucide-react";
 import AppShell, { useMe } from "@/components/AppShell";
 import { api, openDocument, type Hit, type SearchResponse } from "@/lib/api";
 import { matchLabel, pickQuotes, type Quote } from "@/lib/answer";
-import { cn } from "@/lib/cn";
+import { StatusText } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Footnote } from "@/components/ask/Footnote";
-import { Sources } from "@/components/ask/Sources";
+import { SheetPlaceholder, Sources } from "@/components/ask/Sources";
 import { reduceMotion, sourceLabel } from "@/components/ask/parts";
 
 const SUGGESTIONS: { topic: string; questions: string[] }[] = [
@@ -29,11 +29,6 @@ type Turn = {
   error?: string;
 };
 
-function greeting(name: string | null) {
-  const h = new Date().getHours();
-  const part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  return name ? `${part}, ${name.split(" ")[0]}.` : `${part}.`;
-}
 
 function AskInner() {
   const me = useMe();
@@ -45,12 +40,7 @@ function AskInner() {
   const [fileError, setFileError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
-  const [hello, setHello] = useState("");
 
-  useEffect(() => {
-    // Time of day is only known in the browser, not during the static build.
-    setHello(greeting(me.full_name));
-  }, [me.full_name]);
 
   const busy = turns.some((t) => t.state === "loading");
   const propertyName = (id: string) => me.properties.find((p) => p.id === id)?.name ?? null;
@@ -100,74 +90,76 @@ function AskInner() {
 
   const activeTurn = useMemo(() => turns.find((t) => t.id === active?.turn && t.state === "done" && t.result?.strong), [turns, active]);
 
+  const lastDone = turns.at(-1);
+  const suggestions = SUGGESTIONS.flatMap((g) => g.questions.map((q) => ({ topic: g.topic, q })));
+
   return (
-    <div className="flex min-h-[calc(100dvh-56px)] flex-col lg:grid lg:min-h-screen lg:grid-cols-[minmax(0,1fr)_22.5rem]">
-      <div className="flex min-w-0 flex-col px-5 md:px-12">
-        <header className="flex flex-wrap items-end gap-x-6 gap-y-3 border-b border-line pb-5 pt-8 md:pt-10">
-          <h1 className="font-serif text-[1.75rem] leading-tight tracking-tight md:text-2xl">Ask</h1>
-          {me.properties.length > 0 && (
-            <label className="ml-auto flex items-center gap-2 text-base text-muted">
-              <Building2 className="h-4 w-4" aria-hidden />
-              <span>Answering for</span>
-              <select
-                value={propertyId}
-                onChange={(e) => setPropertyId(e.target.value)}
-                aria-label="Property"
-                className="field-sizing-content rounded-control border-0 bg-transparent py-1 pl-1 pr-1 font-semibold text-ink hover:bg-ink/5"
-              >
-                <option value="">all properties</option>
-                {me.properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(24rem,30rem)]">
+      <div className="flex min-w-0 flex-col">
+        <header className="flex h-14 items-center gap-3 border-b border-line px-5 md:px-8">
+          <h1 className="text-md font-medium text-ink">Ask</h1>
+          {turns.length > 0 && (
+            <span className="tnum text-sm text-muted">
+              {turns.length} {turns.length === 1 ? "question" : "questions"}
+            </span>
+          )}
+          {turns.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto"
+              disabled={busy}
+              onClick={() => {
+                setTurns([]);
+                setActive(null);
+                input.current?.focus();
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              New question
+            </Button>
           )}
         </header>
 
-        <div className="flex-1 py-8" aria-live="polite" aria-busy={busy}>
+        <div className="flex-1 px-5 py-8 md:px-8" aria-live="polite" aria-busy={busy}>
           {turns.length === 0 && (
-            <div className="max-w-2xl">
-              <p className="font-serif text-xl leading-snug text-ink" suppressHydrationWarning>
-                {hello || " "}
+            <div className="mx-auto max-w-[42rem] pt-[6vh] lg:mx-0 xl:mx-auto">
+              <h2 className="text-2xl font-medium leading-tight tracking-[-0.02em] text-ink">What do you need to check?</h2>
+              <p className="mt-3 max-w-xl text-md leading-relaxed text-muted">
+                Answers quote the current documents you can read, and every sentence links to the page it came from.
               </p>
-              <p className="mt-2 max-w-xl text-md leading-relaxed text-muted">
-                Ask about a policy, procedure or lease. The answer quotes the current documents you can read, with a numbered source for every sentence.
-              </p>
-              <div className="mt-9 grid gap-6 sm:grid-cols-3">
-                {SUGGESTIONS.map((g) => (
-                  <div key={g.topic}>
-                    <h2 className="text-sm font-semibold text-muted">{g.topic}</h2>
-                    <ul className="mt-2 space-y-1">
-                      {g.questions.map((s) => (
-                        <li key={s}>
-                          <button
-                            onClick={() => ask(s)}
-                            className="w-full rounded-control py-1.5 text-left text-base leading-snug text-ink underline decoration-line underline-offset-4 transition-colors duration-150 hover:decoration-brass"
-                          >
-                            {s}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <ul className="mt-8 divide-y divide-line overflow-hidden rounded-panel border border-line">
+                {suggestions.map(({ topic, q: s }) => (
+                  <li key={s}>
+                    <button
+                      onClick={() => ask(s)}
+                      className="group flex w-full items-center gap-4 px-4 py-3 text-left hover:bg-ink/[0.025] active:!scale-100"
+                    >
+                      <span className="hidden w-28 shrink-0 text-sm text-muted sm:block">{topic}</span>
+                      <span className="min-w-0 flex-1 text-base text-ink">{s}</span>
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 text-faint transition-transform duration-150 group-hover:-translate-y-px group-hover:translate-x-px group-hover:text-ink"
+                        aria-hidden
+                      />
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
-          <div className="max-w-[42rem] space-y-12">
+          <div className="mx-auto max-w-[42rem] space-y-12 lg:mx-0 xl:mx-auto">
             {turns.map((t) => (
               <article key={t.id} className="animate-rise" aria-label={`Question: ${t.question}`}>
-                <p className="text-sm text-muted">
-                  You asked{t.propertyName ? ` about ${t.propertyName}` : ""}
-                </p>
-                <h2 className="mt-1.5 font-serif text-xl italic leading-snug text-ink">{t.question}</h2>
+                {t.propertyName && <p className="mb-1 text-sm text-muted">About {t.propertyName}</p>}
+                <h2 className="text-lg font-medium leading-snug tracking-[-0.01em] text-ink">{t.question}</h2>
 
                 {t.state === "loading" && (
-                  <div className="mt-6 space-y-3" aria-label="Searching the documents">
-                    <Skeleton className="h-3.5 w-40" />
+                  <div className="mt-5 space-y-3" aria-label="Searching the documents">
+                    <p className="flex items-center gap-2 text-sm text-muted">
+                      <span aria-hidden className="h-1.5 w-1.5 animate-shimmer rounded-full bg-brass" />
+                      Reading the documents
+                    </p>
                     <Skeleton className="h-4 w-full" />
                     <Skeleton className="h-4 w-[92%]" />
                     <Skeleton className="h-4 w-[70%]" />
@@ -175,27 +167,25 @@ function AskInner() {
                 )}
 
                 {t.state === "error" && (
-                  <div role="alert" className="mt-5 rounded-panel border border-emergency/30 bg-emergency-soft px-4 py-3 text-base text-emergency">
-                    <p className="font-semibold">The search didn&apos;t run</p>
+                  <div role="alert" className="mt-5 rounded-control bg-emergency-soft px-4 py-3 text-base text-emergency">
+                    <p className="font-medium">The search didn&apos;t run</p>
                     <p className="mt-0.5">{t.error}</p>
-                    <button onClick={() => ask(t.question, t.propertyId)} className="mt-2 font-semibold underline underline-offset-4">
+                    <button onClick={() => ask(t.question, t.propertyId)} className="mt-2 font-medium underline underline-offset-4">
                       Try again
                     </button>
                   </div>
                 )}
 
                 {t.state === "done" && t.result && !t.result.strong && (
-                  <div className="mt-6 rounded-panel border border-urgent-edge/40 bg-urgent-soft px-5 py-4">
-                    <p className="flex items-center gap-2 font-semibold text-urgent">
-                      <CircleHelp className="h-4 w-4" aria-hidden />
-                      No strong match
+                  <div className="mt-5 rounded-panel border border-line px-5 py-4">
+                    <StatusText tone="urgent">No strong match</StatusText>
+                    <p className="mt-2 text-md leading-relaxed text-ink">
+                      None of the documents you can read covers this well enough to quote. It may be missing from the library, or worded very differently. Rather than
+                      guess, nothing is shown.
                     </p>
-                    <p className="mt-1.5 text-base text-ink">
-                      None of the documents you can read covers this well enough to quote. It may be missing from the library, or worded very differently. Rather than guess, nothing is shown.
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-4 flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" onClick={() => input.current?.focus()}>
-                        <SearchIcon className="h-4 w-4" aria-hidden />
+                        <SearchIcon className="h-3.5 w-3.5" aria-hidden />
                         Ask it another way
                       </Button>
                       {t.propertyId && (
@@ -228,44 +218,73 @@ function AskInner() {
           <div ref={bottom} />
         </div>
 
-        <div className="sticky bottom-0 -mx-5 bg-gradient-to-t from-paper from-70% to-transparent px-5 pb-6 pt-6 md:-mx-12 md:px-12">
-          {fileError && (
-            <p role="alert" className="mb-3 flex max-w-[42rem] items-center gap-2 text-base text-emergency">
-              <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
-              {fileError}
-            </p>
-          )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(q);
-            }}
-            className="flex max-w-[42rem] items-center gap-3 border-b-[1.5px] border-ink pb-2 focus-within:border-brass"
-          >
-            <input
-              ref={input}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Ask about a policy, procedure or lease"
-              aria-label="Question"
-              maxLength={500}
-              className="min-w-0 flex-1 bg-transparent py-2 font-serif text-lg italic text-ink placeholder:text-muted focus-visible:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={busy || q.trim().length < 2}
-              aria-label="Ask"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-ink transition-opacity duration-150 hover:bg-primary-hover disabled:opacity-40"
+        <div className="sticky bottom-0 bg-gradient-to-t from-surface from-75% to-transparent px-5 pb-5 pt-8 md:px-8">
+          <div className="mx-auto max-w-[42rem] lg:mx-0 xl:mx-auto">
+            {fileError && (
+              <p role="alert" className="mb-3 flex items-center gap-2 text-base text-emergency">
+                <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+                {fileError}
+              </p>
+            )}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                ask(q);
+              }}
+              className="rounded-panel border border-line-strong/50 bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] transition-[border-color,box-shadow] duration-150 focus-within:border-focus focus-within:ring-[3px] focus-within:ring-focus/15"
             >
-              <ArrowUp className="h-5 w-5" aria-hidden />
-            </button>
-          </form>
-          <p className="mt-2 max-w-[42rem] text-xs text-muted">Answers are quoted from your documents, never made up. Check the source before acting on it.</p>
+              <input
+                ref={input}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Ask about a policy, procedure or lease"
+                aria-label="Question"
+                maxLength={500}
+                className="block w-full bg-transparent px-4 pb-2 pt-3.5 text-md text-ink placeholder:text-faint focus-visible:outline-none"
+              />
+              <div className="flex items-center gap-2 px-2 pb-2">
+                {me.properties.length > 0 ? (
+                  <label className="flex min-w-0 items-center gap-1.5 rounded-control px-2 py-1 text-sm text-muted hover:bg-ink/[0.04]">
+                    <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    <span className="sr-only">Answering for</span>
+                    <select
+                      value={propertyId}
+                      onChange={(e) => setPropertyId(e.target.value)}
+                      aria-label="Property"
+                      className="field-sizing-content min-w-0 cursor-pointer truncate bg-transparent text-ink focus-visible:outline-none"
+                    >
+                      <option value="">All properties</option>
+                      {me.properties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <span />
+                )}
+                <span className="ml-auto hidden items-center gap-1.5 text-xs text-muted sm:flex" aria-hidden>
+                  <kbd className="rounded-[4px] border border-line bg-surface px-1.5 py-px font-sans text-[0.6875rem] text-muted">Enter</kbd>
+                  to ask
+                </span>
+                <button
+                  type="submit"
+                  disabled={busy || q.trim().length < 2}
+                  aria-label="Ask"
+                  className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-control bg-primary text-primary-ink hover:bg-primary-hover disabled:opacity-30 sm:ml-0"
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+            </form>
+            <p className="mt-2 text-center text-xs text-muted">Quoted from your documents, never made up. Check the source before acting on it.</p>
+          </div>
         </div>
       </div>
 
-      <aside className="hidden border-l border-line bg-surface lg:block">
-        <div className="sticky top-0 max-h-screen overflow-y-auto px-7 py-10">
+      <aside className="hidden border-l border-line bg-paper/60 lg:block lg:rounded-r-shell">
+        <div className="sticky top-0 max-h-screen overflow-y-auto px-6 py-6">
           {activeTurn?.result ? (
             <Sources
               turnId={activeTurn.id}
@@ -276,10 +295,7 @@ function AskInner() {
               onOpen={open}
             />
           ) : (
-            <div className="text-base text-muted">
-              <h2 className="text-sm font-semibold">Sources</h2>
-              <p className="mt-4 leading-relaxed">The sections behind each answer appear here. Select a number in the answer to read the full section and open the file.</p>
-            </div>
+            <SheetPlaceholder noMatch={lastDone?.state === "done" && !lastDone.result?.strong} />
           )}
         </div>
       </aside>
@@ -303,17 +319,18 @@ function Answer({ turn, active, onSelect }: { turn: Turn; active: number | null;
     else paragraphs.push([q]);
   }
   return (
-    <div className="mt-6">
-      <p className={cn("flex items-center gap-2 text-sm font-semibold", label === "strong" ? "text-ok" : "text-urgent")}>
-        {label === "strong" ? <ShieldCheck className="h-4 w-4" aria-hidden /> : <CircleHelp className="h-4 w-4" aria-hidden />}
-        {label === "strong" ? "Strong match" : "Partial match: read the sources"}
-        <span className="font-normal text-muted">
-          quoted from {docs} current {docs === 1 ? "document" : "documents"}
+    <div className="mt-4">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <StatusText tone={label === "strong" ? "ok" : "urgent"} className="font-medium text-ink">
+          {label === "strong" ? "Strong match" : "Partial match, read the sources"}
+        </StatusText>
+        <span className="text-sm text-muted">
+          Quoted from {docs} current {docs === 1 ? "document" : "documents"}
         </span>
       </p>
-      <div className="mt-4 space-y-4">
+      <div className="mt-3.5 space-y-3.5">
         {paragraphs.map((p, i) => (
-          <p key={i} className="font-serif text-lg leading-[1.65] text-ink">
+          <p key={i} className="text-md leading-7 text-ink">
             {p.map((q, j) => (
               <span key={j}>
                 {j > 0 && " "}

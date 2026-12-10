@@ -6,7 +6,7 @@ import AppShell, { Page, PageTitle, useMe } from "@/components/AppShell";
 import { api, openDocument, type DocumentRow } from "@/lib/api";
 import { groupVersions } from "@/lib/versions";
 import { cn } from "@/lib/cn";
-import { Badge } from "@/components/ui/badge";
+import { Badge, StatusText } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/field";
@@ -107,8 +107,8 @@ function LibraryInner() {
     <Page>
       <PageTitle title="Documents" subtitle="Every document you're allowed to read. Retired versions are kept for the record but never used in answers.">
         {me.can_upload && (
-          <Button onClick={() => setUploading(true)}>
-            <Upload className="h-4 w-4" aria-hidden />
+          <Button size="sm" onClick={() => setUploading(true)}>
+            <Upload className="h-3.5 w-3.5" aria-hidden />
             Upload
           </Button>
         )}
@@ -134,7 +134,7 @@ function LibraryInner() {
             </option>
           ))}
         </Select>
-        <label className="flex cursor-pointer items-center gap-2.5 text-base text-muted">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-muted">
           <input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} className="peer sr-only" />
           <span
             aria-hidden
@@ -142,7 +142,7 @@ function LibraryInner() {
           />
           Show retired versions
         </label>
-        {docs && <p className="ml-auto text-sm text-muted">{current} current documents</p>}
+        {docs && <p className="tnum ml-auto text-sm text-muted">{current} current documents</p>}
       </div>
 
       {fileError && <p role="alert" className="mt-4 text-base text-emergency">{fileError}</p>}
@@ -151,7 +151,7 @@ function LibraryInner() {
         {error && <ErrorState message={error} onRetry={reload} />}
 
         {!docs && !error && (
-          <div className="overflow-hidden rounded-panel border border-line bg-surface" aria-busy="true" aria-label="Loading documents">
+          <div className="overflow-hidden rounded-panel border border-line" aria-busy="true" aria-label="Loading documents">
             {Array.from({ length: 7 }).map((_, i) => (
               <div key={i} className="flex items-center gap-6 border-b border-line px-5 py-4 last:border-0">
                 <div className="flex-1">
@@ -185,16 +185,16 @@ function LibraryInner() {
         )}
 
         {docs && groups.length > 0 && (
-          <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-raised">
+          <div className="overflow-hidden rounded-panel border border-line">
             <table className="w-full text-left text-base">
               <caption className="sr-only">Documents</caption>
-              <thead className="hidden border-b border-line text-sm text-muted md:table-header-group">
+              <thead className="hidden border-b border-line bg-paper/60 text-xs text-muted md:table-header-group">
                 <tr>
-                  <th scope="col" className="px-5 py-3 font-medium">Document</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Property</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Readable by</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Effective</th>
-                  <th scope="col" className="px-3 py-3 font-medium">Status</th>
+                  <th scope="col" className="px-5 py-2.5 font-medium">Document</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Property</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Readable by</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Effective</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
                   <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -203,31 +203,31 @@ function LibraryInner() {
                   const expanded = showOld || openHistory.has(d.id);
                   return (
                     <Fragment key={d.id}>
-                      <tr className="group flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-4 transition-colors duration-150 last:border-0 hover:bg-paper/60 md:table-row md:p-0">
-                        <td className="w-full md:w-auto md:px-5 md:py-3.5">
+                      <tr className="group flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-4 transition-colors duration-150 last:border-0 hover:bg-ink/[0.02] md:table-row md:p-0">
+                        <td className="w-full md:w-auto md:px-5 md:py-3">
                           <div className="flex items-start gap-3">
-                            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                            <span className="mt-px grid h-7 w-7 shrink-0 place-items-center rounded-[7px] bg-paper text-muted shadow-[inset_0_0_0_1px_var(--line)]"><FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden /></span>
                             <div className="min-w-0">
                               <p className={cn("font-medium", d.is_current ? "text-ink" : "text-muted")}>
                                 {d.title}
-                                <span className="ml-2 text-sm font-normal text-muted">v{d.version}</span>
+                                <span className="tnum ml-2 text-sm font-normal text-muted">v{d.version}</span>
                                 {!d.is_current && <Badge tone="outline" className="ml-2">Retired</Badge>}
                               </p>
-                              <p className="mt-0.5 text-sm text-muted">
+                              <p className="text-sm text-muted">
                                 {kindLine(d)}. {details(d)}
                               </p>
                             </div>
                           </div>
                         </td>
                         <td className="md:px-3 md:py-3.5">
-                          <Badge tone={d.property_name ? "brass" : "neutral"}>{d.property_name ?? "Company-wide"}</Badge>
+                          <span className={cn("text-sm", d.property_name ? "text-ink" : "text-muted")}>{d.property_name ?? "Company-wide"}</span>
                         </td>
                         <td className="md:px-3 md:py-3.5">
-                          <Badge tone="outline">{READERS[d.min_role] ?? d.min_role}</Badge>
+                          <span className="text-sm text-muted">{READERS[d.min_role] ?? d.min_role}</span>
                         </td>
-                        <td className="whitespace-nowrap text-sm text-muted md:px-3 md:py-3.5 md:text-base md:text-ink">{date(d.effective_date)}</td>
+                        <td className="whitespace-nowrap text-sm text-muted md:px-3 md:py-3.5 md:text-ink"><time className="tnum">{date(d.effective_date)}</time></td>
                         <td className="md:px-3 md:py-3.5">
-                          <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                          {d.status === "ready" ? <span className="text-sm text-muted">Searchable</span> : <StatusText tone={STATUS[d.status].tone}>{STATUS[d.status].label}</StatusText>}
                         </td>
                         <td className="ml-auto md:px-5 md:py-3.5">
                           <div className="flex items-center justify-end gap-1">
@@ -245,8 +245,8 @@ function LibraryInner() {
                         </td>
                       </tr>
                       {expanded && (
-                        <tr id={`history-${d.id}`} className="block border-b border-line bg-paper/70 md:table-row">
-                          <td colSpan={6} className="block px-5 py-3 md:table-cell md:pl-12">
+                        <tr id={`history-${d.id}`} className="block border-b border-line bg-paper/50 md:table-row">
+                          <td colSpan={6} className="block px-5 py-3 md:table-cell md:pl-[3.75rem]">
                             <p className="text-sm font-medium text-muted">Version history</p>
                             <ol className="mt-2 space-y-2 border-l border-line-strong/40 pl-4">
                               <li className="text-sm">

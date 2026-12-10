@@ -1,8 +1,8 @@
-# Property ops assistant
+# Corbel: property ops assistant
 
 [![Retrieval score](https://github.com/MuhammadB786/property-ops-assistant/actions/workflows/retrieval.yml/badge.svg)](https://github.com/MuhammadB786/property-ops-assistant/actions/workflows/retrieval.yml)
 
-An AI operations assistant for a property management company. Staff upload
+Corbel is an AI operations assistant for a property management company. Staff upload
 their real policies and procedures, ask questions in Claude Desktop, and get
 answers that cite the exact document, section and page. Tenant maintenance
 requests become work orders that a person approves.

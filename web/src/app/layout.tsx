@@ -14,23 +14,21 @@ const interTight = localFont({
 });
 
 const newsreader = localFont({
-  src: [
-    { path: "./fonts/newsreader-latin-wght-normal.woff2", weight: "200 800", style: "normal" },
-    { path: "./fonts/newsreader-latin-wght-italic.woff2", weight: "200 800", style: "italic" },
-  ],
+  src: "./fonts/newsreader-latin-wght-normal.woff2",
+  weight: "200 800",
   variable: "--font-newsreader",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: `${BRAND.name} · ${BRAND.product}`,
+  title: `${BRAND.name}, ${BRAND.product.toLowerCase()}`,
   description: "Ask about company policies with cited answers, manage documents and approve work orders.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f3ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#101714" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f4f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0e0f" },
   ],
 };
 

@@ -12,9 +12,9 @@ function UploadInner() {
         title="Upload a document"
         subtitle="It's split into sections and searchable as soon as it's saved. Older versions are kept but never used in answers."
       />
-      <div className="mt-8 max-w-3xl">
+      <div className="max-w-xl">
         {me.can_upload ? (
-          <div className="rounded-panel border border-line bg-surface p-6 shadow-raised md:p-8">
+          <div>
             <UploadForm />
           </div>
         ) : (

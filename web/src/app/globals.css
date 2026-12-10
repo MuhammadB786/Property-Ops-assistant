@@ -8,80 +8,86 @@
    theme switch is just a class change. Contrast pairs are checked in
    docs/superpowers/specs/2026-12-10-web-redesign-review.md (WCAG AA).
    ------------------------------------------------------------------------ */
+/* Corbel: quiet graphite neutrals, one brass accent. The colour lives in the
+   content (the source page, urgency), never in the chrome. */
 :root {
   color-scheme: light;
-  --paper: #f2f3ef;
-  --surface: #fbfbf9;
+  --paper: #f4f4f2;
+  --surface: #ffffff;
   --raised: #ffffff;
-  --ink: #1a201d;
-  --muted: #5a625d;
-  --line: #dcdfd8;
-  --line-strong: #858d87;
-  --primary: #1e3a32;
-  --primary-hover: #284a40;
+  --sunken: #efefec;
+  --ink: #18191b;
+  --muted: #5f6166;
+  --faint: #74767b;
+  --line: #e5e5e2;
+  --line-strong: #8f918c;
+  --primary: #18191b;
+  --primary-hover: #2e2f33;
   --primary-ink: #ffffff;
-  --brass: #7a5a22;
-  --brass-soft: #f1e9d8;
-  --mark: #f6e7bf;
-  --focus: #7a5a22;
+  --brass: #855a10;
+  --brass-soft: #f6eedd;
+  --mark: #fbe5a0;
+  --focus: #855a10;
+  --sheet: #fffefb;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6166' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 
-  --side: #1e3a32;
-  --side-hover: #264840;
-  --side-ink: #c9d3cc;
-  --side-strong: #ffffff;
-  --side-muted: #9fb0a6;
-  --side-accent: #c9a764;
+  --emergency: #a2241b;
+  --emergency-soft: #fbecea;
+  --emergency-edge: #d2402f;
+  --urgent: #7f4e00;
+  --urgent-soft: #fbf1dd;
+  --urgent-edge: #d68f12;
+  --routine: #55585d;
+  --routine-soft: #efefed;
+  --routine-edge: #a3a5a0;
+  --ok: #1c6b45;
+  --ok-soft: #e6f2eb;
+  --ok-edge: #2f9e66;
 
-  --emergency: #9f1f17;
-  --emergency-soft: #fbe9e6;
-  --emergency-edge: #c8372b;
-  --urgent: #7a4b00;
-  --urgent-soft: #fbf0da;
-  --urgent-edge: #d08a12;
-  --routine: #4a5550;
-  --routine-soft: #eceeea;
-  --routine-edge: #9aa39d;
-  --ok: #1d6b47;
-  --ok-soft: #e4f1ea;
-
-  --shadow-raised: 0 1px 2px rgb(26 32 29 / 0.06), 0 1px 1px rgb(26 32 29 / 0.04);
-  --shadow-overlay: 0 24px 48px -16px rgb(16 23 20 / 0.32), 0 0 0 1px rgb(26 32 29 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(24 25 27 / 0.05), 0 0 0 1px rgb(24 25 27 / 0.04);
+  --shadow-panel: 0 1px 3px rgb(24 25 27 / 0.04), 0 8px 24px -12px rgb(24 25 27 / 0.08);
+  --shadow-overlay: 0 24px 56px -20px rgb(24 25 27 / 0.28), 0 0 0 1px rgb(24 25 27 / 0.06);
+  --shadow-sheet: 0 1px 1px rgb(24 25 27 / 0.04), 0 12px 32px -16px rgb(60 44 10 / 0.22);
 }
 
 .dark {
   color-scheme: dark;
-  --paper: #101714;
-  --surface: #16201c;
-  --raised: #1c2823;
-  --ink: #e7ece8;
-  --muted: #9aa6a0;
-  --line: #2a3731;
-  --line-strong: #6b7770;
-  --primary: #d2b072;
-  --primary-hover: #dcbe86;
-  --primary-ink: #14110a;
-  --brass: #d2b072;
-  --brass-soft: #2e2817;
-  --mark: #4a3d1c;
-  --focus: #d2b072;
+  --paper: #0d0e0f;
+  --surface: #141517;
+  --raised: #1b1c1f;
+  --sunken: #0a0b0c;
+  --ink: #ededeb;
+  --muted: #a0a2a7;
+  --faint: #8a8c92;
+  --line: #26282b;
+  --line-strong: #6c6f75;
+  --primary: #ededeb;
+  --primary-hover: #ffffff;
+  --primary-ink: #121315;
+  --brass: #e2b65d;
+  --brass-soft: #2a2213;
+  --mark: #5e4a14;
+  --focus: #e2b65d;
+  --sheet: #1c1c1d;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a0a2a7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 
-  --side: #0b110e;
-  --side-hover: #16201c;
+  --emergency: #f5a69c;
+  --emergency-soft: #33140f;
+  --emergency-edge: #e65c4c;
+  --urgent: #f1c46c;
+  --urgent-soft: #302311;
+  --urgent-edge: #e3a634;
+  --routine: #b9bbbf;
+  --routine-soft: #212226;
+  --routine-edge: #6f7177;
+  --ok: #82d3aa;
+  --ok-soft: #12291c;
+  --ok-edge: #43b97b;
 
-  --emergency: #f4a39a;
-  --emergency-soft: #3a1814;
-  --emergency-edge: #e0574a;
-  --urgent: #f2c46b;
-  --urgent-soft: #352812;
-  --urgent-edge: #e0a530;
-  --routine: #b5bfb9;
-  --routine-soft: #222d28;
-  --routine-edge: #6b7770;
-  --ok: #7fd1a8;
-  --ok-soft: #14301f;
-
-  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-overlay: 0 24px 48px -16px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.05);
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.03);
+  --shadow-overlay: 0 24px 56px -16px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 0.05), 0 16px 40px -16px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -102,12 +108,6 @@
   --color-brass-soft: var(--brass-soft);
   --color-mark: var(--mark);
   --color-focus: var(--focus);
-  --color-side: var(--side);
-  --color-side-hover: var(--side-hover);
-  --color-side-ink: var(--side-ink);
-  --color-side-strong: var(--side-strong);
-  --color-side-muted: var(--side-muted);
-  --color-side-accent: var(--side-accent);
   --color-emergency: var(--emergency);
   --color-emergency-soft: var(--emergency-soft);
   --color-emergency-edge: var(--emergency-edge);
@@ -119,25 +119,33 @@
   --color-routine-edge: var(--routine-edge);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
+  --color-ok-edge: var(--ok-edge);
+  --color-sunken: var(--sunken);
+  --color-faint: var(--faint);
+  --color-sheet: var(--sheet);
 
   --shadow-raised: var(--shadow-raised);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-sheet: var(--shadow-sheet);
 }
 
 @theme {
-  /* Type scale (px): 12, 13, 14 base, 16, 19 answer, 24, 34 */
+  /* Type scale (px): 12, 13, 14 base, 15, 17, 22, 30. Two weights: 400 and 500. */
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.1875rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 2.125rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.875rem;
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-shell: 14px;
 
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-slow: 250ms;
@@ -150,7 +158,7 @@
     from { opacity: 0; }
   }
   @keyframes rise {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px) scale(0.995); }
   }
   @keyframes shimmer {
     50% { opacity: 0.55; }
@@ -166,6 +174,30 @@ html {
 body {
   font-size: var(--text-base);
   line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Themed browser surfaces: scrollbars and numbers match the product. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+time,
+table,
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pressable things answer the press (Emil: scale 0.97, under 160 ms). */
+button:not(:disabled):active,
+a.press:active {
+  transform: scale(0.97);
+}
+button,
+a.press {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
 /* One visible focus style everywhere (keyboard only). */
@@ -184,6 +216,9 @@ mark {
   color: inherit;
   border-radius: 2px;
   padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--brass) 70%, transparent);
 }
 
 /* Native dialogs: fade in, dim the page. */
@@ -191,7 +226,8 @@ dialog {
   color: inherit;
 }
 dialog::backdrop {
-  background: rgb(16 23 20 / 0.45);
+  background: rgb(10 11 12 / 0.4);
+  backdrop-filter: blur(2px);
 }
 dialog[open] {
   animation: var(--animate-rise);
