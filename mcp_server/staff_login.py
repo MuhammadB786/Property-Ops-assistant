@@ -79,6 +79,14 @@ class StaffLogin:
                     self._sign_in()
             return self._client
 
+    def access_token(self) -> str:
+        """The login's current access token (refreshed if needed). The embed
+        edge function accepts it, so the server needs no secret key."""
+        session = self.client().auth.get_session()
+        if session is None:
+            raise SetupError(f"Lost the Supabase login for {self.email}. Restart Claude Desktop.")
+        return session.access_token
+
     def _sign_in(self) -> None:
         client = create_client(self.url, self.key)
         try:

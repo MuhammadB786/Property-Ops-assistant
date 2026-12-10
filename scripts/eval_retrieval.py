@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root
 
 from supabase import create_client  # noqa: E402
 
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from backend.search import find_property_id, search  # noqa: E402
 from settings import require  # noqa: E402
 
@@ -100,7 +100,7 @@ class Runner:
         self.password = require("DEMO_USER_PASSWORD")
         self.clients: dict[str, object] = {}
         self.property_ids: dict[tuple[str, str], str | None] = {}
-        self.embedder = Embedder()
+        self.embedder = get_embedder()
         self.vectors = self.embedder.embed([c["q"] for c in cases])
 
     def client_for(self, email: str):

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # repo root (ba
 from supabase import create_client  # noqa: E402
 
 from backend.ingest import DocumentMeta, ingest_file  # noqa: E402
-from backend.ingest.embedding import Embedder  # noqa: E402
+from backend.ingest.embedding import get_embedder  # noqa: E402
 from ingest import print_result  # noqa: E402
 from settings import require  # noqa: E402
 
@@ -27,7 +27,7 @@ SEED_DIR = Path(__file__).resolve().parent.parent / "seed" / "documents"
 def main() -> None:
     client = create_client(require("SUPABASE_URL"), require("SUPABASE_SECRET_KEY"))
     manifest = yaml.safe_load((SEED_DIR / "manifest.yaml").read_text(encoding="utf-8"))
-    embedder = Embedder()
+    embedder = get_embedder()
     print("The first file also loads the embedding model (about 70 MB to download the first time).")
 
     failed = 0
