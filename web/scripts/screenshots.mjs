@@ -24,7 +24,7 @@ try {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(here, "..", "out");
+const OUT = process.env.OUT_DIR ?? path.join(here, "..", "out");
 const dest = path.resolve(process.argv[2] ?? "screenshots");
 const which = process.argv[3] ?? "all";
 
@@ -109,6 +109,7 @@ for (const [sizeName, viewport] of Object.entries(sizes)) {
   if (which !== "all" && which !== sizeName) continue;
   for (const scheme of ["light", "dark"]) {
     for (const s of scenarios) {
+      if (process.env.ONLY && !s.name.includes(process.env.ONLY)) continue;
       const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: "reduce" });
       const page = await ctx.newPage();
       await wire(page, s.api);
@@ -119,7 +120,7 @@ for (const [sizeName, viewport] of Object.entries(sizes)) {
       await page.waitForTimeout(900);
       if (s.steps) await s.steps(page);
       const file = path.join(dest, `${s.name}-${sizeName}-${scheme}.png`);
-      await page.screenshot({ path: file, fullPage: sizeName === "phone" });
+      await page.screenshot({ path: file, fullPage: false });
       console.log("saved", path.relative(process.cwd(), file));
       await ctx.close();
     }

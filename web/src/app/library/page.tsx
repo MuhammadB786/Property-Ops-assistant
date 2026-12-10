@@ -1,135 +1,288 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import AppShell, { PageTitle, useMe } from "@/components/AppShell";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronRight, FileText, History, LibraryBig, Search, Upload } from "lucide-react";
+import AppShell, { Page, PageTitle, useMe } from "@/components/AppShell";
 import { api, openDocument, type DocumentRow } from "@/lib/api";
+import { groupVersions } from "@/lib/versions";
+import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Input, Select } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState } from "@/components/ui/states";
+import { UploadForm } from "@/components/UploadForm";
 
-const STATUS: Record<DocumentRow["status"], { label: string; cls: string }> = {
-  ready: { label: "Searchable", cls: "bg-emerald-50 text-emerald-700" },
-  processing: { label: "Processing", cls: "bg-slate-100 text-slate-600" },
-  needs_ocr: { label: "Needs OCR", cls: "bg-amber-50 text-amber-700" },
-  failed: { label: "Failed", cls: "bg-rose-50 text-rose-700" },
+const STATUS: Record<DocumentRow["status"], { label: string; tone: "ok" | "neutral" | "urgent" | "emergency" }> = {
+  ready: { label: "Searchable", tone: "ok" },
+  processing: { label: "Processing", tone: "neutral" },
+  needs_ocr: { label: "Needs OCR", tone: "urgent" },
+  failed: { label: "Failed", tone: "emergency" },
 };
 
+const READERS: Record<string, string> = { staff: "Everyone", manager: "Managers+", admin: "Admins" };
+
 function fileKind(mime: string | null) {
-  if (!mime) return "";
+  if (!mime) return "File";
   if (mime.includes("pdf")) return "PDF";
   if (mime.includes("word")) return "Word";
   if (mime.includes("markdown")) return "Markdown";
   return "Text";
 }
 
+function date(d: string | null) {
+  return d ? new Date(d + "T00:00:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "—";
+}
+
+const AUDIENCE: Record<string, string> = { staff: "staff", tenant: "tenants", vendor: "vendors" };
+
+/** "Policy for tenants" */
+function kindLine(d: DocumentRow) {
+  return `${d.doc_type[0].toUpperCase()}${d.doc_type.slice(1)} for ${AUDIENCE[d.audience] ?? d.audience}`;
+}
+
+function details(d: DocumentRow) {
+  return [fileKind(d.mime_type), d.page_count ? `${d.page_count} ${d.page_count === 1 ? "page" : "pages"}` : null, `${d.chunk_count} sections`]
+    .filter(Boolean)
+    .join(", ");
+}
+
 function LibraryInner() {
   const me = useMe();
+  // Old versions are always fetched (same endpoint, include_old=true) so every
+  // document can show its history; "Show retired versions" lists them as rows.
   const [docs, setDocs] = useState<DocumentRow[] | null>(null);
-  const [includeOld, setIncludeOld] = useState(false);
+  const [showOld, setShowOld] = useState(false);
   const [scope, setScope] = useState("");
   const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [openHistory, setOpenHistory] = useState<Set<string>>(new Set());
+  const [uploading, setUploading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (includeOld) params.set("include_old", "true");
+  const load = useCallback(() => {
+    const params = new URLSearchParams({ include_old: "true" });
     if (scope) params.set("property_id", scope);
     api<{ documents: DocumentRow[] }>(`/api/documents?${params}`)
-      .then((r) => setDocs(r.documents))
+      .then((r) => {
+        setDocs(r.documents);
+        setError(null);
+      })
       .catch((e) => setError(e.message));
-  }, [includeOld, scope]);
+  }, [scope]);
 
-  const shown = useMemo(() => {
+  useEffect(() => load(), [load]);
+
+  /** Show the skeleton again, then reload (after a filter change, retry or upload). */
+  const reload = () => {
+    setError(null);
+    setDocs(null);
+    load();
+  };
+
+  const groups = useMemo(() => {
     const f = filter.trim().toLowerCase();
-    return (docs ?? []).filter((d) => !f || d.title.toLowerCase().includes(f) || d.doc_type.includes(f));
-  }, [docs, filter]);
+    return groupVersions(docs ?? []).filter(
+      (g) => (showOld || g.current.is_current) && (!f || g.current.title.toLowerCase().includes(f) || g.current.doc_type.includes(f)),
+    );
+  }, [docs, filter, showOld]);
+
+  const toggle = (id: string) =>
+    setOpenHistory((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const open = (d: DocumentRow) => {
+    setFileError(null);
+    openDocument(d.id).catch((e) => setFileError(e.message));
+  };
+
+  const current = (docs ?? []).filter((d) => d.is_current).length;
 
   return (
-    <>
-      <PageTitle title="Document library" subtitle="Every document you may read. Old versions are kept but never used in answers.">
+    <Page>
+      <PageTitle title="Documents" subtitle="Every document you're allowed to read. Retired versions are kept for the record but never used in answers.">
         {me.can_upload && (
-          <Link href="/upload/" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-800">
-            Upload a document
-          </Link>
+          <Button onClick={() => setUploading(true)}>
+            <Upload className="h-4 w-4" aria-hidden />
+            Upload
+          </Button>
         )}
       </PageTitle>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter by title or type"
-          aria-label="Filter"
-          className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-teal-500"
-        />
-        <select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Scope" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
-          <option value="">All scopes</option>
-          <option value="company">Company-wide</option>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by title or type" aria-label="Search documents" className="pl-9" />
+        </div>
+        <Select
+          value={scope}
+          onChange={(e) => {
+            setDocs(null);
+            setError(null);
+            setScope(e.target.value);
+          }} aria-label="Property" className="w-auto">
+          <option value="">All properties and company-wide</option>
+          <option value="company">Company-wide only</option>
           {me.properties.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input type="checkbox" checked={includeOld} onChange={(e) => setIncludeOld(e.target.checked)} className="h-4 w-4 accent-teal-600" />
-          Show old versions
+        </Select>
+        <label className="flex cursor-pointer items-center gap-2.5 text-base text-muted">
+          <input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} className="peer sr-only" />
+          <span
+            aria-hidden
+            className="relative h-5 w-9 rounded-full bg-line-strong/50 transition-colors duration-150 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-raised after:shadow-raised after:transition-transform after:duration-150 peer-checked:bg-primary peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus"
+          />
+          Show retired versions
         </label>
+        {docs && <p className="ml-auto text-sm text-muted">{current} current documents</p>}
       </div>
 
-      {error && <p className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
-      {!docs && !error && <p className="text-sm text-slate-400">Loading…</p>}
+      {fileError && <p role="alert" className="mt-4 text-base text-emergency">{fileError}</p>}
 
-      {docs && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Title</th>
-                <th className="px-4 py-3 font-medium">Type</th>
-                <th className="px-4 py-3 font-medium">Audience</th>
-                <th className="px-4 py-3 font-medium">Scope</th>
-                <th className="px-4 py-3 font-medium">Effective</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {shown.map((d) => (
-                <tr key={d.id} className={d.is_current ? "" : "text-slate-400"}>
-                  <td className="px-4 py-3">
-                    <p className={`font-medium ${d.is_current ? "text-slate-900" : ""}`}>{d.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      v{d.version}
-                      {!d.is_current && " · retired"} · {fileKind(d.mime_type)}
-                      {d.page_count ? ` · ${d.page_count} ${d.page_count === 1 ? "page" : "pages"}` : ""} · {d.chunk_count} sections
-                      {d.min_role !== "staff" && ` · ${d.min_role}s only`}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 capitalize">{d.doc_type}</td>
-                  <td className="px-4 py-3 capitalize">{d.audience}</td>
-                  <td className="px-4 py-3">{d.property_name ?? "Company-wide"}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{d.effective_date ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[d.status].cls}`}>{STATUS[d.status].label}</span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button onClick={() => openDocument(d.id).catch((e) => setError(e.message))} className="text-xs font-medium text-teal-700 hover:underline">
-                      Open
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {shown.length === 0 && (
+      <div className="mt-5">
+        {error && <ErrorState message={error} onRetry={reload} />}
+
+        {!docs && !error && (
+          <div className="overflow-hidden rounded-panel border border-line bg-surface" aria-busy="true" aria-label="Loading documents">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-6 border-b border-line px-5 py-4 last:border-0">
+                <div className="flex-1">
+                  <Skeleton className="h-4 w-56 max-w-full" />
+                  <Skeleton className="mt-2 h-3 w-32" />
+                </div>
+                <Skeleton className="hidden h-5 w-28 rounded-full md:block" />
+                <Skeleton className="hidden h-4 w-20 md:block" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {docs && docs.length === 0 && (
+          <EmptyState
+            icon={<LibraryBig className="h-5 w-5" aria-hidden />}
+            title="No documents yet"
+            body={me.can_upload ? "Upload the first policy or procedure and it becomes searchable straight away." : "Nothing has been shared with your login yet. Ask a manager to add your property's documents."}
+            action={me.can_upload && <Button onClick={() => setUploading(true)}>Upload a document</Button>}
+          />
+        )}
+
+        {docs && docs.length > 0 && groups.length === 0 && (
+          <EmptyState
+            icon={<Search className="h-5 w-5" aria-hidden />}
+            title="No documents match"
+            body={`Nothing matches “${filter}”. Try a shorter word, or clear the search.`}
+            action={<Button variant="secondary" onClick={() => setFilter("")}>Clear the search</Button>}
+          />
+        )}
+
+        {docs && groups.length > 0 && (
+          <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-raised">
+            <table className="w-full text-left text-base">
+              <caption className="sr-only">Documents</caption>
+              <thead className="hidden border-b border-line text-sm text-muted md:table-header-group">
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
-                    No documents match.
-                  </td>
+                  <th scope="col" className="px-5 py-3 font-medium">Document</th>
+                  <th scope="col" className="px-3 py-3 font-medium">Property</th>
+                  <th scope="col" className="px-3 py-3 font-medium">Readable by</th>
+                  <th scope="col" className="px-3 py-3 font-medium">Effective</th>
+                  <th scope="col" className="px-3 py-3 font-medium">Status</th>
+                  <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {groups.map(({ current: d, older }) => {
+                  const expanded = showOld || openHistory.has(d.id);
+                  return (
+                    <Fragment key={d.id}>
+                      <tr className="group flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-5 py-4 transition-colors duration-150 last:border-0 hover:bg-paper/60 md:table-row md:p-0">
+                        <td className="w-full md:w-auto md:px-5 md:py-3.5">
+                          <div className="flex items-start gap-3">
+                            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                            <div className="min-w-0">
+                              <p className={cn("font-medium", d.is_current ? "text-ink" : "text-muted")}>
+                                {d.title}
+                                <span className="ml-2 text-sm font-normal text-muted">v{d.version}</span>
+                                {!d.is_current && <Badge tone="outline" className="ml-2">Retired</Badge>}
+                              </p>
+                              <p className="mt-0.5 text-sm text-muted">
+                                {kindLine(d)}. {details(d)}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="md:px-3 md:py-3.5">
+                          <Badge tone={d.property_name ? "brass" : "neutral"}>{d.property_name ?? "Company-wide"}</Badge>
+                        </td>
+                        <td className="md:px-3 md:py-3.5">
+                          <Badge tone="outline">{READERS[d.min_role] ?? d.min_role}</Badge>
+                        </td>
+                        <td className="whitespace-nowrap text-sm text-muted md:px-3 md:py-3.5 md:text-base md:text-ink">{date(d.effective_date)}</td>
+                        <td className="md:px-3 md:py-3.5">
+                          <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                        </td>
+                        <td className="ml-auto md:px-5 md:py-3.5">
+                          <div className="flex items-center justify-end gap-1">
+                            {older.length > 0 && (
+                              <Button variant="ghost" size="sm" onClick={() => toggle(d.id)} aria-expanded={expanded} aria-controls={`history-${d.id}`}>
+                                <History className="h-4 w-4" aria-hidden />
+                                {older.length} older
+                                <ChevronRight className={cn("h-3.5 w-3.5 transition-transform duration-150", expanded && "rotate-90")} aria-hidden />
+                              </Button>
+                            )}
+                            <Button variant="secondary" size="sm" onClick={() => open(d)} aria-label={`Open ${d.title}`}>
+                              Open
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                      {expanded && (
+                        <tr id={`history-${d.id}`} className="block border-b border-line bg-paper/70 md:table-row">
+                          <td colSpan={6} className="block px-5 py-3 md:table-cell md:pl-12">
+                            <p className="text-sm font-medium text-muted">Version history</p>
+                            <ol className="mt-2 space-y-2 border-l border-line-strong/40 pl-4">
+                              <li className="text-sm">
+                                <span className="font-medium text-ink">v{d.version}</span>
+                                <span className="text-muted">, effective {date(d.effective_date)}. In use for answers.</span>
+                              </li>
+                              {older.map((o) => (
+                                <li key={o.id} className="flex flex-wrap items-center gap-x-3 text-sm">
+                                  <span>
+                                    <span className="font-medium text-ink">v{o.version}</span>
+                                    <span className="text-muted">, effective {date(o.effective_date)}. Retired, never used in answers.</span>
+                                  </span>
+                                  <button onClick={() => open(o)} className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                                    Open v{o.version}
+                                  </button>
+                                </li>
+                              ))}
+                            </ol>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {me.can_upload && (
+        <Dialog open={uploading} onClose={() => setUploading(false)} title="Upload a document" description="PDF, Word, Markdown or text. Searchable as soon as it's saved." className="w-[min(94vw,36rem)]">
+          <UploadForm compact onUploaded={load} />
+        </Dialog>
       )}
-    </>
+    </Page>
   );
 }
 

@@ -157,6 +157,8 @@
   }
 }
 
+/* Base styles sit in the base layer so utilities (focus-visible:outline-none etc.) can override them. */
+@layer base {
 html {
   background: var(--paper);
   color: var(--ink);
@@ -196,6 +198,8 @@ dialog[open] {
 }
 dialog[open]::backdrop {
   animation: var(--animate-fade-in);
+}
+
 }
 
 @media (prefers-reduced-motion: reduce) {

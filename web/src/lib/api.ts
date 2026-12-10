@@ -1,11 +1,19 @@
 import { supabase } from "./supabase";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+/** The message to show for a failed call: the API's own "detail" when it has one. */
+export function errorMessage(status: number, body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) return detail.map((d: { msg: string }) => d.msg).join(" ");
+  return `Something went wrong (${status}).`;
 }
 
 /** Calls the FastAPI backend as the logged-in person (their access token). */
@@ -22,13 +30,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, "Can't reach the backend. Is it running? (see web/README.md)");
   }
   if (!res.ok) {
-    let message = `Something went wrong (${res.status}).`;
+    let body: unknown = null;
     try {
-      const body = await res.json();
-      if (typeof body.detail === "string") message = body.detail;
-      else if (Array.isArray(body.detail)) message = body.detail.map((d: { msg: string }) => d.msg).join(" ");
+      body = await res.json();
     } catch {}
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, errorMessage(res.status, body));
   }
   return res.json() as Promise<T>;
 }
@@ -92,9 +98,26 @@ export type UploadResult = {
   warnings: string[];
 };
 
-export async function openDocument(id: string) {
-  const { url } = await api<{ url: string }>(`/api/documents/${id}/file`);
-  window.open(url, "_blank", "noopener");
+/**
+ * Opens a document's original file in a new tab. The tab is opened during the
+ * click (browsers such as Safari block tabs opened after an await) and pointed
+ * at the signed link once it arrives. For PDFs, `page` jumps to that page.
+ */
+export async function openDocument(id: string, page?: number | null) {
+  const tab = window.open("", "_blank");
+  try {
+    const { url } = await api<{ url: string }>(`/api/documents/${id}/file`);
+    const target = page ? `${url}#page=${page}` : url;
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = target;
+    } else {
+      window.open(target, "_blank", "noopener");
+    }
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
 }
 
 export type WorkOrderStatus = "new" | "pending_review" | "approved" | "assigned" | "completed" | "rejected";

@@ -95,7 +95,8 @@ export const searchLateFee = {
 
 export const searchNoMatch = { question: "Can tenants pay rent in Bitcoin?", strong: false, hits: [] };
 
-const hours = (h) => new Date(Date.UTC(2026, 11, 10, 14, 0) + h * 3600e3).toISOString();
+// Times relative to now, so "respond in 42 min" reads naturally in any screenshot.
+const hours = (h) => new Date(Date.now() + h * 3600e3).toISOString();
 
 const wo = (n, extra) => ({
   id: `wo-${n}`,
